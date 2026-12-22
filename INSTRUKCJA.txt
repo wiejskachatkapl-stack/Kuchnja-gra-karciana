@@ -1,36 +1,41 @@
-KUCHNJA – GRA KARCIANA | v1002
+KUCHNJA – GRA KARCIANA | v1003 – PIERWSZY GRYWALNY PROTOTYP
 
 AKTUALIZACJA GITHUB PAGES
 1. Rozpakuj ZIP. Zastąp pliki i katalogi w głównym katalogu repozytorium zawartością tego ZIP-a.
-2. Nie wgrywaj pliku ZIP jako jednego pliku; zachowaj katalogi assets i icons oraz plik .nojekyll.
-3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w poczekalni powinna być wersja v1002. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
-4. Projekt zawiera pełną wersję aplikacji, więc można go również opublikować w nowym repozytorium (Pages: main, / root).
-
-POCZEKALNIA
-- Zaloguj się do pokoju, wpisując nick oraz tworząc pokój lub dołączając za pomocą pięcioznakowego kodu.
-- W poczekalni jest dokładnie sześć fartuchów. Wejście do pokoju nie zajmuje automatycznie miejsca.
-- Kliknij DOŁĄCZ DO GRY lub wybierz dowolny wolny fartuch. Na zajętym fartuchu pojawi się nick.
-- OPUŚĆ MIEJSCE zwalnia fartuch bez wychodzenia z pokoju.
-- DODAJ KOMPUTER i USUŃ KOMPUTER: gospodarz może dodać/usuwać przeciwników komputerowych na potrzeby testów. Najpierw przynajmniej jeden człowiek musi zająć miejsce.
-- Przy 3–6 uczestnikach gospodarz zobaczy przycisk ROZPOCZNIJ GRĘ. Przy 0–2 przycisk jest ukryty.
-- Po kliknięciu startu skład zostaje zablokowany i wyświetla się komunikat Gra rozpoczęta. Ekran rozgrywki i zasady kart nie są jeszcze gotowe.
-- Gospodarz może wrócić do poczekalni w celu kolejnego testu.
-- WYJŚCIE usuwa gracza z pokoju, a obowiązki gospodarza przechodzą na następnego gracza.
+2. Zachowaj katalogi assets (w tym assets/dania) i icons oraz plik .nojekyll.
+3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1003. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
+4. To kompletny pakiet, który można również opublikować w nowym repozytorium (Pages: main, / root).
+5. Aby powrócić do v1002, wgraj ponownie poprzedni ZIP. Dane pokojów z poprzedniej wersji są odczytywane, zaś rozpoczęte stare gry wracają do poczekalni.
 
 TEST Z KOMPUTEREM
-1. Utwórz pokój.
-2. Kliknij DOŁĄCZ DO GRY lub fartuch.
-3. Kliknij DODAJ KOMPUTER dwa razy. Po zapełnieniu trzeciego miejsca pojawi się ROZPOCZNIJ GRĘ.
+1. Wpisz nick i utwórz pokój.
+2. Kliknij DOŁĄCZ DO GRY lub wybierz dowolny wolny fartuch.
+3. Kliknij DODAJ KOMPUTER dwa razy. Przy minimum 3 graczach pojawi się ROZPOCZNIJ GRĘ.
 4. Możesz dołożyć kolejnych komputerowych graczy, maksymalnie do sześciu uczestników.
+5. Rozpocznij grę, wybierz jedno z dwóch losowych dań i zaczekaj na swoją turę.
 
-TEST Z LUDŹMI
-1. Skopiuj kod pokoju i otwórz nową kartę w tej samej przeglądarce i profilu.
-2. Wpisz inny nick, dołącz do pokoju i zajmij wolny fartuch. Lista miejsc synchronizuje się między kartami.
-3. Podobnie może dołączyć do sześciu graczy. Siódmy nie wejdzie do pełnego pokoju.
-4. To nadal tryb lokalny (localStorage + sessionStorage), NIE wspólna gra pomiędzy urządzeniami.
-5. Firebase i właściwa mechanika rozgrywki będą kolejnymi etapami.
+ZASADY TESTOWE
+- 12 dań kuchni polskiej; każde wymaga 8 różnych składników. Dostępnych jest 38 rodzajów składników.
+- Na start 5 własnych składników i jedna karta specjalna. Każdy wybiera jedno z dwóch losowych dań; komputery wybierają samodzielnie.
+- Kolejność tur jest losowana. Na targu jest do ośmiu odkrytych składników.
+- W swojej turze wykonujesz dwie akcje: weź składnik z targu, dobierz losową kartę, wymień składniki lub zagraj kartę specjalną. Możesz też zakończyć turę wcześniej.
+- Składniki pasujące do przepisu są automatycznie zaznaczane na karcie dania. Pozostałe trafiają do spiżarni.
+- Dostawca: oddaj dwa zbędne składniki za jeden wybrany brakujący. Jeśli wszystkie karty danego składnika są u graczy, zamówienie realizuje hurtownia, aby gra nie utknęła.
+- Handel: zaproponuj przeciwnikowi wymianę 1 za 1; może przyjąć lub odrzucić. Tylko jedna oferta na turę. Akceptacja kosztuje jedną akcję. Nieudana lub odwołana oferta nie kosztuje akcji.
+- Karty specjalne: Promocja (dwa składniki z targu), Dostawa ekspresowa (brakujący składnik), Pomoc kucharza (dodatkowa akcja), Nowa dostawa (odśwież targ), Podkradanie (losowy składnik z nieprzypisanej spiżarni), Ochrona spiżarni (automatyczna ochrona przed jednym podkradaniem), Przecena (wymiana 1 za 1 u dostawcy).
+- Maksymalnie jedna aktywna karta specjalna na turę. Pomoc kucharza nie kosztuje akcji; ochrona działa automatycznie.
+- Gdy zbierzesz wszystkie 8 składników, kliknij UGOTUJ DANIE. Gotowanie nie kosztuje akcji. Po pierwszym daniu dostajesz następny przepis i nową kartę specjalną.
+- Kto pierwszy ugotuje dwa dania, uruchamia ostatnią rundę: pozostali kucharze, którzy jeszcze nie grali w tej rundzie, kończą swoje tury. Jeśli więcej niż jeden gracz osiągnie dwa dania, jest remis.
+- Gospodarz może przerwać lub zakończyć grę i wrócić do poczekalni. Wyjście uczestnika w trakcie gry resetuje rozgrywkę.
+
+OGRANICZENIA PROTOTYPU
+- Tryb lokalny: localStorage + sessionStorage. Różne karty przeglądarki w tym samym profilu mogą korzystać ze wspólnego pokoju. Nie jest to jeszcze rozgrywka online między urządzeniami.
+- Komputery samodzielnie wybierają dania, dobierają składniki, korzystają z dostawcy i kart specjalnych. Mogą odpowiadać na oferty handlu, ale same ich nie składają.
+- Nie ma jeszcze limitu czasu na turę, rankingu ani kont Firebase.
+- Ten wariant ma pomóc ocenić, czy mechanika jest ciekawa, zanim zaczniemy ją rozwijać.
 
 PWA
-- Zatwierdzone tła tytułowe i ikony pozostają bez zmian.
+- Zatwierdzone tła tytułowe i grafika fartucha oraz ikony pozostają bez zmian.
 - Instalacja dostępna w Chrome/Edge przy obsłudze PWA; iOS — Safari, Udostępnij, Do ekranu początkowego.
-- Nowa grafika fartucha jest zapisana w cache do działania offline.
+- Karty dań mają format WebP; obrazy składników są pobierane z tych samych kart, bez mnożenia plików graficznych.
+- Wszystkie zasoby rozgrywki są uwzględnione w cache PWA.

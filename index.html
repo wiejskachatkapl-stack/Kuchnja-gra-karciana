@@ -12,8 +12,11 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=1002">
-  <script defer src="./app.js?v=1002"></script>
+  <link rel="stylesheet" href="./style.css?v=1003">
+  <script defer src="./game-data.js?v=1003"></script>
+  <script defer src="./game-engine.js?v=1003"></script>
+  <script defer src="./game-ui.js?v=1003"></script>
+  <script defer src="./app.js?v=1003"></script>
 </head>
 <body>
   <picture class="background" aria-hidden="true">
@@ -38,12 +41,12 @@
       </form>
       <button class="install-button" id="install" type="button" hidden>ZAINSTALUJ APLIKACJĘ <span aria-hidden="true">↓</span></button>
       <p class="feedback" id="loginStatus" role="status" hidden></p>
-      <p class="version">Tryb lokalny · v1002</p>
+      <p class="version">Tryb lokalny · v1003</p>
     </section>
   </main>
   <main class="waiting-screen" id="roomScreen" hidden>
     <header class="waiting-top">
-      <div class="waiting-player"><span>Gracz:</span> <strong id="playerNick"></strong><small>v1002</small></div>
+      <div class="waiting-player"><span>Gracz:</span> <strong id="playerNick"></strong><small>v1003</small></div>
       <button class="waiting-code" id="copyCode" type="button" title="Kopiuj kod pokoju">Pokój: <strong id="roomCode"></strong> <span aria-hidden="true">⎘</span></button>
       <div class="waiting-top-actions">
         <button class="room-fullscreen fullscreen" type="button" aria-label="Pełny ekran" title="Pełny ekran">⛶</button>
@@ -71,6 +74,28 @@
         <button class="waiting-button secondary" id="backToWaiting" type="button" hidden>WRÓĆ DO POCZEKALNI</button>
       </div>
     </section>
+  </main>
+  <main class="game-screen" id="gameScreen" hidden>
+    <header class="game-top">
+      <div class="game-identity"><strong>KuchnJA</strong><span id="gameNick"></span><small>v1003 · TEST</small></div>
+      <div class="game-roomcode">Pokój: <strong id="gameRoomCode"></strong></div>
+      <div class="game-top-actions">
+        <button class="room-fullscreen fullscreen" type="button" aria-label="Pełny ekran" title="Pełny ekran">⛶</button>
+        <button class="room-exit" id="gameBack" type="button" hidden>POCZEKALNIA</button>
+        <button class="room-exit" id="gameLeave" type="button">WYJŚCIE</button>
+      </div>
+    </header>
+    <div class="game-roster" id="gameRoster" aria-label="Gracze i wyniki"></div>
+    <div class="game-turnbar" id="gameTurn" aria-live="polite"></div>
+    <p id="gameFeedback" class="game-feedback" role="status" hidden></p>
+    <div id="gameBody" class="game-body"></div>
+    <aside class="game-history"><h3>Przebieg gry</h3><div id="gameLog" class="game-log" aria-live="polite"></div></aside>
+    <div id="gameModal" class="game-modal" hidden>
+      <section class="game-modal-card" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
+        <div class="game-modal-header"><h2 id="modalHeading"></h2><button id="modalClose" type="button" aria-label="Zamknij">×</button></div>
+        <div id="modalContent"></div>
+      </section>
+    </div>
   </main>
 </body>
 </html>

@@ -211,3 +211,169 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffdc92;outline-offse
 .seat-label[data-long="true"]{font-size:clamp(9px,1.1vw,17px);-webkit-line-clamp:4;width:60%}
 @media (orientation:portrait){.seat-label[data-long="true"]{font-size:clamp(8px,2.55vw,14px)}}
 @media (orientation:landscape) and (max-height:580px){.seat-label[data-long="true"]{font-size:clamp(8px,1.2vw,12px)}}
+
+/* v1003 — testowa rozgrywka */
+.game-screen{
+  min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 38% 30%,#284b40,#122826 63%,#081c1b);
+  color:#f8e8c9;display:flex;flex-direction:column;gap:8px;
+  padding:0 max(env(safe-area-inset-right),0px) max(env(safe-area-inset-bottom),8px) max(env(safe-area-inset-left),0px)
+}
+.game-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px clamp(10px,2vw,26px);background:#102b27;border-bottom:1px solid #dcb27765;min-height:48px}
+.game-identity{display:flex;min-width:0;gap:9px;align-items:center}
+.game-identity strong{font-family:Georgia,serif;color:#fbd88f;font-size:clamp(19px,2.4vw,29px)}
+.game-identity span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw;font-size:13px;font-weight:bold}
+.game-identity small{font-size:10px;color:#c7b38f;white-space:nowrap}
+.game-roomcode{white-space:nowrap;color:#f7d8a2;font-size:13px}
+.game-roomcode strong{letter-spacing:.13em}
+.game-top-actions{display:flex;gap:6px;align-items:center}
+.game-roster{display:flex;gap:7px;overflow-x:auto;padding:0 clamp(8px,2vw,24px);scrollbar-width:thin}
+.g-player{flex:1 0 125px;min-width:0;background:#153630;border:1px solid #a68b5470;border-radius:8px;padding:7px 10px 5px}
+.g-player.self{border-color:#d7b979}
+.g-player.active{border-color:#f5d378;box-shadow:0 0 10px #e6b75554;background:#2c5042}
+.g-player-line{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.g-player-name{font-size:clamp(11px,1.3vw,15px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-player-score{color:#ffdc91;font-weight:900;white-space:nowrap}
+.g-player-dish{font-size:11px;color:#e3cda9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:5px 0}
+.g-player-progress{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+.g-player-progress i{height:5px;background:#ffffff25;border-radius:2px}
+.g-player-progress i.filled{background:#80c779}
+.g-player-small{font-size:9px;color:#c1bba5;margin-top:3px}
+.game-turnbar{background:#0b211e;border-top:1px solid #94784c65;border-bottom:1px solid #94784c65;padding:8px 14px;display:flex;gap:12px;justify-content:center;align-items:center;font-size:13px;flex-wrap:wrap}
+.g-active-turn{color:#ffda8b;font-size:clamp(14px,1.7vw,21px)}
+.g-action-count{font-weight:bold;border:1px solid #c9ab6a75;padding:4px 8px;border-radius:7px}
+.g-last-round{color:#ffc57a;font-weight:bold}
+.game-feedback{font-size:13px;color:#ffda9a;text-align:center;margin:0;padding:3px 8px}
+.game-feedback.error{color:#ffb6a8}
+.game-body{width:min(100%,1500px);margin:0 auto;padding:0 clamp(8px,2vw,24px)}
+.g-board{display:grid;grid-template-columns:minmax(210px,32%) minmax(0,1fr);gap:clamp(9px,1.3vw,18px);align-items:start}
+.g-recipe-panel,.g-market-panel,.g-pantry-panel,.g-special-panel,.g-start-hand{border:1px solid #c6a76c65;border-radius:12px;background:linear-gradient(145deg,#173b32,#102823);padding:10px 12px;min-width:0}
+.game-section-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.game-section-header h2{color:#ffdf9a;font-size:clamp(16px,1.8vw,22px);margin:0}
+.game-section-sub{font-size:12px;color:#f4dfb6;font-weight:800;white-space:nowrap}
+.recipe-face{aspect-ratio:2/3;width:min(100%,340px,49dvh);position:relative;margin:0 auto;overflow:hidden;border-radius:6px;box-shadow:0 5px 18px #0008}
+.recipe-img{display:block;width:100%;height:auto;object-fit:contain}
+.recipe-progress-grid{position:absolute;top:59.1%;left:3.55%;width:92.9%;height:35.0%;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:1px;pointer-events:none}
+.recipe-progress-cell{position:relative;border-radius:7%;border:1px solid transparent}
+.recipe-progress-cell.checked{border:2px solid #54c46f;box-shadow:inset 0 0 0 999px #31935424}
+.recipe-tick{position:absolute;top:0;right:0;background:#248746;color:white;border:1px solid #bcf6cd;border-radius:50%;width:clamp(12px,2.2vw,25px);height:clamp(12px,2.2vw,25px);font-size:clamp(10px,1.7vw,19px);font-weight:bold;display:grid;place-items:center}
+.g-recipe-panel .finish{width:100%;margin-top:8px;background:linear-gradient(145deg,#327d49,#175a35);border-color:#9bd47f;color:#fff4db}
+.g-cooked-note{font-size:11px;color:#d2c4a4;margin:8px 0 0;line-height:1.35}
+.g-workspace{display:flex;flex-direction:column;gap:8px;min-width:0}
+.g-market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.ingredient-card{min-width:0;display:grid;grid-template-rows:auto minmax(24px,auto);gap:1px;background:linear-gradient(150deg,#f8e8c7,#e9d2a4);border:1px solid #a9763e;border-radius:8px;overflow:hidden;color:#16362c;padding:3px 4px;box-shadow:0 2px 6px #0005;text-align:center}
+.ingredient-card:disabled{cursor:default}
+.ingredient-card.needed{border:2px solid #7fd88b;padding:2px 3px;box-shadow:0 0 0 1px #59ac6870,0 2px 6px #0005}
+button.ingredient-card:hover:not(:disabled){filter:brightness(1.09);transform:translateY(-1px)}
+.ingredient-art{position:relative;overflow:hidden;aspect-ratio:240/185;border-radius:5px;background:#f3e5c4;margin:auto;width:min(100%,100px)}
+.ingredient-art img{position:absolute;width:426.6667%;max-width:none;height:auto;pointer-events:none;display:block}
+.ingredient-name{font-weight:900;font-size:clamp(10px,1.25vw,14px);line-height:1.06;min-height:24px;display:grid;place-items:center;overflow-wrap:anywhere;padding:3px 1px}
+.g-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.g-btn{min-height:35px;font-size:clamp(10px,1.15vw,13px);padding:7px 11px;background:linear-gradient(145deg,#31564a,#1a3b33);border:1px solid #c6a46a90;border-radius:7px;color:#ffedd2;font-weight:900;cursor:pointer}
+.g-btn.gold{background:linear-gradient(145deg,#ffdc96,#c48b37);border-color:#f5ce83;color:#332313}
+.g-btn.end{background:#542f24;border-color:#a96b49}
+.g-btn:disabled,.g-special-btn:disabled{opacity:.42;cursor:default}
+.g-btn:not(:disabled):hover,.g-special-btn:not(:disabled):hover{filter:brightness(1.15)}
+.g-hand{display:flex;gap:6px;overflow-x:auto;min-width:0;max-width:100%;padding-bottom:3px;scrollbar-width:thin}
+.g-hand .ingredient-card{flex:0 0 clamp(74px,8.7vw,105px);padding:3px 3px}
+.g-hand .ingredient-name{font-size:10px;min-height:21px}
+.g-hand .ingredient-art{width:100%}
+.g-empty,.g-note{font-size:12px;color:#e4d1ad;line-height:1.4;margin:5px 0}
+.g-special-row{display:flex;flex-wrap:wrap;gap:6px}
+.g-special-btn{padding:7px 10px;text-align:left;border:1px solid #c8a05c;background:linear-gradient(135deg,#795329,#51391f);color:#fff3d3;border-radius:8px;font-size:12px;font-weight:900;max-width:240px}
+.g-special-btn small{display:block;font-size:10px;font-weight:400;line-height:1.25;color:#fae3b3;margin-top:3px}
+.game-history{padding:0 clamp(8px,2vw,24px) 7px;width:min(100%,1500px);margin:0 auto}
+.game-history h3{margin:0 0 4px;font-size:12px;color:#dbc798}
+.game-log{display:flex;gap:5px;flex-wrap:wrap;font-size:10px;color:#dbc9a6}
+.g-log-entry{padding:5px 8px;background:#1a322c;border:1px solid #c1a47724;border-radius:6px;max-width:100%;overflow-wrap:anywhere}
+.g-choice{display:flex;flex-direction:column;align-items:center;gap:10px}
+.g-choice>h2{font-size:clamp(22px,3vw,34px);color:#ffdd9b;margin:4px;text-align:center}
+.g-dish-choices{display:flex;align-items:stretch;justify-content:center;gap:15px;width:100%;min-width:0}
+.g-dish-choice{width:min(260px,43vw,40dvh);display:flex;flex-direction:column;gap:7px;min-width:0}
+.g-dish-choice .recipe-img{box-shadow:0 4px 15px #0009;border-radius:7px}
+.g-dish-choice button{min-height:38px;white-space:normal}
+.g-start-hand{width:min(100%,650px)}
+.g-start-hand .g-hand{justify-content:center}
+.g-result{padding:16px;max-width:660px;border:1px solid #e8c67b85;background:#12342d;border-radius:12px;margin:10px auto;text-align:center}
+.g-result h2{color:#ffdc94;font-size:32px;margin:4px 0}
+.g-winner{font-size:23px;font-weight:900;color:#ffdf9b}
+.g-result-row{display:flex;justify-content:space-between;gap:16px;padding:12px;background:#ffffff0b;border-radius:6px;margin:5px 0;font-size:16px}
+.g-trade-notice{margin:6px 0 10px;padding:10px;border:1px solid #e3b978;background:#49402b;border-radius:9px;text-align:center}
+.g-trade-notice p{margin:6px}
+.g-trade-notice .g-btn{margin:3px}
+.game-modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#000a;padding:13px;overflow:auto}
+.game-modal-card{background:#19392f;border:1px solid #d9b677;border-radius:13px;padding:15px;width:min(460px,100%);max-height:calc(100dvh - 26px);overflow:auto;box-shadow:0 14px 40px #000c}
+.game-modal-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.game-modal-header h2{font-size:22px;color:#ffdb91;margin:0}
+.game-modal-header button{background:#284a3b;border:1px solid #bba06c;color:#fff4db;border-radius:7px;width:34px;height:34px;font-size:25px;line-height:1}
+.g-modal-form{display:grid;gap:9px;margin-top:10px}
+.g-modal-field{display:grid;gap:4px;font-size:13px;font-weight:bold;color:#f0dfc0}
+.g-modal-field select{width:100%;min-height:38px;border-radius:7px;background:#0c241f;border:1px solid #bba16c;color:#ffeed0;padding:7px;font-size:16px}
+.g-check-group h3{font-size:14px;margin:4px 0}
+.g-check-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:220px;overflow:auto}
+.g-check-option{display:flex;align-items:center;gap:5px;border:1px solid #ad8b5970;background:#0e2924;padding:7px;border-radius:6px;font-size:12px;overflow-wrap:anywhere}
+.g-check-option input{accent-color:#c49c50}
+.g-modal-error{color:#ffb6a8;font-size:12px;margin:0;min-height:1em}
+@media (orientation:portrait){
+  .game-top{gap:5px;flex-wrap:wrap;padding:6px 8px;min-height:38px}
+  .game-identity{flex:1;gap:5px}
+  .game-identity strong{font-size:18px}
+  .game-identity small{display:none}
+  .game-identity span{font-size:11px;max-width:25vw}
+  .game-roomcode{font-size:10px}
+  .game-top-actions{gap:4px}
+  .game-top-actions .room-exit{min-height:29px;font-size:9px;padding:4px 6px}
+  .game-roster{gap:4px;padding:0 6px}
+  .g-player{flex-basis:108px;padding:5px 6px 4px}
+  .g-player-dish{font-size:10px}
+  .game-turnbar{gap:8px;padding:5px 8px;font-size:11px}
+  .g-board{grid-template-columns:1fr;gap:8px}
+  .g-recipe-panel{display:grid;grid-template-columns:1fr;justify-items:center;padding:8px}
+  .g-recipe-panel .game-section-header{width:100%}
+  .recipe-face{width:min(50vw,250px,36dvh)}
+  .g-recipe-panel .finish{max-width:260px}
+  .g-market-panel,.g-pantry-panel,.g-special-panel{padding:7px 8px}
+  .g-market-grid{gap:5px}
+  .ingredient-art{width:100%}
+  .ingredient-name{font-size:10px}
+  .g-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .g-btn{font-size:11px;padding:6px 8px;min-height:36px}
+  .g-dish-choices{gap:8px}
+  .g-dish-choice{width:min(46vw,230px)}
+  .g-start-hand .g-hand{justify-content:flex-start}
+  .g-hand .ingredient-card{flex-basis:75px}
+}
+@media (orientation:landscape) and (max-height:580px){
+  .game-screen{gap:4px}
+  .game-top{min-height:35px;padding:3px 9px}
+  .game-identity strong{font-size:20px}
+  .game-identity span,.game-roomcode{font-size:11px}
+  .game-roster{gap:4px;padding:0 8px}
+  .g-player{padding:4px 6px 3px;flex-basis:105px}
+  .g-player-dish{font-size:10px;margin:3px 0}
+  .g-player-small{display:none}
+  .game-turnbar{padding:3px 6px;font-size:11px;gap:8px}
+  .g-active-turn{font-size:15px}
+  .game-body{padding:0 9px}
+  .g-board{grid-template-columns:minmax(115px,25%) minmax(0,1fr);gap:6px}
+  .g-recipe-panel,.g-market-panel,.g-pantry-panel,.g-special-panel{padding:6px}
+  .recipe-face{width:min(100%,35dvh)}
+  .game-section-header{margin-bottom:4px}
+  .game-section-header h2{font-size:14px}
+  .game-section-sub{font-size:10px}
+  .g-market-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+  .ingredient-card{padding:2px}
+  .ingredient-name{font-size:9px;min-height:20px}
+  .g-actions{gap:4px;margin-top:4px}
+  .g-btn{min-height:26px;padding:4px 7px;font-size:10px}
+  .g-workspace{gap:5px}
+  .g-hand .ingredient-card{flex-basis:62px;padding:2px}
+  .g-hand .ingredient-name{font-size:9px;min-height:19px}
+  .g-special-btn{font-size:10px;padding:5px 7px}
+  .g-special-btn small{font-size:9px}
+  .game-history{padding:0 9px 5px}
+  .g-choice{gap:5px}
+  .g-choice>h2{font-size:20px}
+  .g-choice .g-note{font-size:11px}
+  .g-dish-choice{width:min(31dvh,175px)}
+  .g-dish-choice button{min-height:26px}
+}

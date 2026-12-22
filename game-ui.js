@@ -1,0 +1,272 @@
+'use strict';
+const KuchnJAGameUI = (() => {
+  const E=KuchnJAGame;
+  const sprite={};
+  KUCHNJA_RECIPES.forEach(r=>r.ingredients.forEach((name,index)=>{if(!sprite[name])sprite[name]={file:r.image,index};}));
+  let timer=null, snapshot=null, viewer=null;
+  const byId=id=>document.getElementById(id);
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+  function button(text,callback,cls='g-btn',disabled=false){
+    const b=el('button',cls,text);b.type='button';b.disabled=!!disabled;b.addEventListener('click',callback);return b;
+  }
+  function cardImage(id,small=false){
+    const img=el('img',small?'recipe-thumb':'recipe-img');img.src='./assets/dania/'+E.recipes[id].image;img.alt=E.recipes[id].name;img.draggable=false;return img;
+  }
+  function ingredient(name,callback,enabled=true,needed=false){
+    const n=el(callback?'button':'div','ingredient-card'+(needed?' needed':''));
+    if(callback){n.type='button';n.disabled=!enabled;n.addEventListener('click',callback);}
+    const art=el('div','ingredient-art');
+    const data=sprite[name];
+    if(data){
+      const im=el('img');im.alt='';im.draggable=false;im.src='./assets/dania/'+data.file;
+      const x=[40,285,515,746][data.index%4],y=data.index<4?914:1190;
+      im.style.left=(-x/240*100)+'%';im.style.top=(-y/185*100)+'%';
+      art.append(im);
+    }
+    const label=el('span','ingredient-name',name);
+    n.append(art,label);n.title=name;
+    return n;
+  }
+  function recipeFace(p){
+    const face=el('div','recipe-face');face.append(cardImage(p.active));
+    const grid=el('div','recipe-progress-grid');
+    E.recipes[p.active].ingredients.forEach(i=>{
+      const cell=el('div','recipe-progress-cell'+(p.collected.includes(i)?' checked':''));
+      cell.setAttribute('aria-label',i+(p.collected.includes(i)?' — zebrany':' — brak'));
+      if(p.collected.includes(i))cell.append(el('span','recipe-tick','✓'));
+      grid.append(cell);
+    });face.append(grid);return face;
+  }
+  function titleBlock(title,subtitle){
+    const h=el('div','game-section-header');h.append(el('h2','',title));
+    if(subtitle!==undefined)h.append(el('span','game-section-sub',subtitle));return h;
+  }
+  function clearTimer(){if(timer!==null){clearTimeout(timer);timer=null;}}
+  function closeModal(){byId('gameModal').hidden=true;byId('modalContent').replaceChildren();}
+  function stop(){clearTimer();snapshot=null;viewer=null;byId('gameScreen').hidden=true;closeModal();}
+  function say(message,error=false){feedback('gameFeedback',message,error);}
+  function perform(a,seq=snapshot?.game?.seq){
+    if(!session)return;
+    closeModal();
+    withRoomLock(()=>{
+      try{
+        const rooms=readRooms(),room=normalizeRoom(rooms[session.code]);
+        if(!room?.started||!room.game){refreshRoom();return;}
+        if(seq!==room.game.seq){showRoom(room);say('Sytuacja na stole zmieniła się. Wybierz akcję jeszcze raz.',true);return;}
+        const error=E.act(room.game,session.id,a);
+        if(error){showRoom(room);say(error,true);return;}
+        writeRooms(rooms);showRoom(room);say('');
+      }catch(e){say('Nie udało się wykonać akcji. Spróbuj ponownie.',true);console.warn(e);}
+    });
+  }
+  function botStep(seq,code){
+    if(!session||session.code!==code)return;
+    withRoomLock(()=>{
+      try{
+        if(!session||session.code!==code)return;
+        const rooms=readRooms(),room=normalizeRoom(rooms[code]);
+        if(!room?.started||!room.game||room.game.seq!==seq)return;
+        const g=room.game,p=E.current(g),a=E.botAction(g);
+        if(!a||!p?.bot)return;
+        let err=E.act(g,p.id,a);
+        if(err){console.warn('Bot:',err);err=E.act(g,p.id,{type:'end'});}
+        if(err)return;
+        writeRooms(rooms);showRoom(room);
+      }catch(e){console.warn('Błąd ruchu komputera:',e);}
+    });
+  }
+  function schedule(g){
+    clearTimer();
+    if(g.phase==='play'&&!g.pendingTrade&&E.current(g)?.bot){
+      const seq=g.seq,code=snapshot.code;
+      timer=setTimeout(()=>{timer=null;botStep(seq,code);},650);
+    }
+  }
+  function renderRoster(g,id){
+    const roster=byId('gameRoster');roster.replaceChildren();
+    g.players.forEach(p=>{
+      const n=el('div','g-player'+(p.id===id?' self':'')+(g.phase==='play'&&E.current(g).id===p.id?' active':''));
+      const label=el('div','g-player-line');label.append(el('strong','g-player-name',p.nick),el('span','g-player-score',p.points+'/2'));
+      n.append(label);
+      const note=p.active?E.recipes[p.active].name:p.options.length?'Wybiera danie':p.points>=2?'Gotowe!':'—';
+      n.append(el('div','g-player-dish',note));
+      const progress=el('div','g-player-progress');for(let i=0;i<8;i++)progress.append(el('i',i<p.collected.length?'filled':''));
+      n.append(progress,el('div','g-player-small',p.bot?'Komputer':p.id===id?'Ty':'Gracz'));roster.append(n);
+    });
+  }
+  function renderLog(g){
+    const panel=byId('gameLog');panel.replaceChildren();
+    g.log.slice(0,6).forEach(message=>panel.append(el('div','g-log-entry',message)));
+  }
+  function drawHand(p,container,showCount=true){
+    if(showCount)container.append(titleBlock('Spiżarnia',p.hand.length+' składników'));
+    if(!p.hand.length){container.append(el('p','g-empty','Brak zbędnych składników.'));return;}
+    const hand=el('div','g-hand');p.hand.forEach(i=>hand.append(ingredient(i)));container.append(hand);
+  }
+  function renderChoose(g,p,body){
+    const box=el('section','g-choice');
+    if(!p){box.append(el('h2','','Wybór dań'),el('p','g-note','Gracze wybierają zamówienia. Obserwujesz rozgrywkę.'));body.append(box);return;}
+    if(p.active){box.append(el('h2','','Wybrano danie'),recipeFace(p),el('p','g-note','Oczekiwanie na wybór pozostałych kucharzy.'));body.append(box);return;}
+    box.append(el('h2','','WYBIERZ SWOJE PIERWSZE DANIE'),el('p','g-note','Sprawdź startowe składniki i zdecyduj, które danie ugotujesz.'));
+    const options=el('div','g-dish-choices');
+    p.options.forEach(id=>{
+      const r=E.recipes[id],matched=r.ingredients.filter(i=>p.hand.includes(i)).length;
+      const choice=el('div','g-dish-choice');choice.append(cardImage(id),button('WYBIERZ · '+matched+'/8 składników',()=>perform({type:'choose',recipeId:id}),'g-btn gold'));
+      options.append(choice);
+    });
+    box.append(options);const initial=el('section','g-start-hand');drawHand(p,initial,false);initial.prepend(titleBlock('Twoje składniki na start','5 kart'));box.append(initial);body.append(box);
+  }
+  function makeSelect(options,label){
+    const field=el('label','g-modal-field');field.append(el('span','',label));
+    const sel=el('select');options.forEach(o=>{const op=el('option','',o.label);op.value=String(o.value);sel.append(op);});
+    field.append(sel);return {field,sel};
+  }
+  function showForm(heading,description,selectSpecs,checkSpec,build){
+    closeModal();const content=byId('modalContent');byId('modalHeading').textContent=heading;
+    if(description)content.append(el('p','g-note',description));
+    const form=el('form','g-modal-form');
+    const sels={};
+    for(const spec of selectSpecs||[]){
+      const {field,sel}=makeSelect(spec.options,spec.label);sels[spec.key]=sel;form.append(field);
+    }
+    let checks=[];
+    if(checkSpec){
+      const group=el('div','g-check-group');group.append(el('h3','',checkSpec.label));
+      const list=el('div','g-check-list');
+      checkSpec.items.forEach((item,index)=>{
+        const label=el('label','g-check-option'),check=el('input');check.type='checkbox';check.value=String(index);checks.push(check);label.append(check,el('span','',item));list.append(label);
+      });group.append(list);form.append(group);
+    }
+    const error=el('p','g-modal-error','');const b=el('button','g-btn gold','ZATWIERDŹ');b.type='submit';form.append(error,b);
+    const seq=snapshot.game.seq;
+    form.addEventListener('submit',event=>{
+      event.preventDefault();
+      const values=Object.fromEntries(Object.entries(sels).map(([k,v])=>[k,v.value]));
+      const selected=checks.map((v,i)=>v.checked?i:-1).filter(i=>i>=0);
+      if(checkSpec&&selected.length!==checkSpec.count){error.textContent='Wybierz dokładnie '+checkSpec.count+' karty.';return;}
+      perform(build(values,selected),seq);
+    });
+    content.append(form);byId('gameModal').hidden=false;
+  }
+  const opts=items=>items.map(item=>({value:item,label:item}));
+  const indexOpts=items=>items.map((item,index)=>({value:index,label:item}));
+  function supplier(p){
+    showForm('Dostawca','Oddaj dwa zbędne składniki i zamów jeden brakujący.',[{key:'want',label:'Zamów składnik',options:opts(E.missing(p))}],{label:'Oddaj 2 składniki',items:p.hand,count:2},(v,indices)=>({type:'supplier',want:v.want,indices}));
+  }
+  function trade(g,p){
+    showForm('Handel','Zaproponuj wymianę jednego składnika za drugi. Przeciwnik może odmówić.',[
+      {key:'target',label:'Przeciwnik',options:g.players.filter(q=>q.id!==p.id).map(q=>({value:q.id,label:q.nick}))},
+      {key:'offer',label:'Oddaj',options:indexOpts(p.hand)},
+      {key:'want',label:'Chcesz otrzymać',options:opts(E.missing(p))}
+    ],null,v=>({type:'trade',target:v.target,index:Number(v.offer),want:v.want}));
+  }
+  function playSpecial(g,p,key){
+    const a=E.specials[key];const action={type:'special',special:key};
+    if(key==='dostawa'||key==='przecena'){
+      const selections=[{key:'want',label:'Brakujący składnik',options:opts(E.missing(p))}];
+      if(key==='przecena')selections.push({key:'give',label:'Oddaj składnik',options:indexOpts(p.hand)});
+      showForm(a.name,a.description,selections,null,v=>({...action,want:v.want,index:Number(v.give)}));
+    }else if(key==='promocja'){
+      showForm(a.name,a.description,[],{label:'Wybierz 2 składniki z targu',items:g.market,count:2},(v,indices)=>({...action,indices}));
+    }else if(key==='kradziez'){
+      showForm(a.name,a.description,[{key:'target',label:'Przeciwnik',options:g.players.filter(q=>q!==p&&q.hand.length).map(q=>({value:q.id,label:q.nick}))}],null,v=>({...action,target:v.target}));
+    }else perform(action);
+  }
+  function renderTrade(g,p,body){
+    if(!g.pendingTrade)return;
+    const t=g.pendingTrade,from=E.player(g,t.from),to=E.player(g,t.to);
+    const notice=el('div','g-trade-notice');
+    notice.append(el('strong','','Oferta wymiany: '+from.nick+' → '+to.nick),el('p','',t.offer+' za '+t.want));
+    if(p?.id===t.to){
+      notice.append(button('AKCEPTUJ',()=>perform({type:'tradeResponse',accept:true}),'g-btn gold',!p.hand.includes(t.want)),button('ODRZUĆ',()=>perform({type:'tradeResponse',accept:false}),'g-btn'));
+    }else if(p?.id===t.from){
+      notice.append(button('ANULUJ OFERTĘ',()=>perform({type:'cancelTrade'}),'g-btn'));
+    }
+    body.append(notice);
+  }
+  function renderGame(g,p,body){
+    renderTrade(g,p,body);
+    const active=E.current(g);
+    const myTurn=p?.id===active.id;
+    const canAct=myTurn&&!g.pendingTrade&&g.actions>0&&!E.ready(p);
+    const board=el('div','g-board');
+    const recipe=el('section','g-recipe-panel');
+    if(p?.active){
+      recipe.append(titleBlock('Twoje danie',p.collected.length+'/8'));
+      recipe.append(recipeFace(p));
+      const cook=button('UGOTUJ DANIE',()=>perform({type:'cook'}),'g-btn finish',!myTurn||!E.ready(p)||!!g.pendingTrade);
+      recipe.append(cook);
+      if(p.cooked.length)recipe.append(el('p','g-cooked-note','Ugotowane: '+p.cooked.map(r=>E.recipes[r].name).join(', ')));
+    }else{
+      recipe.append(titleBlock(p?'Twoje danie':'Obserwator'));
+      recipe.append(el('p','g-note',p?'Ukończyłeś(-aś) swoje zamówienia.':'Obserwujesz rozgrywkę.'));
+    }
+    const right=el('div','g-workspace');
+    const market=el('section','g-market-panel');market.append(titleBlock('Targ',g.market.length+' odkrytych kart'));
+    const marketGrid=el('div','g-market-grid');
+    g.market.forEach((i,index)=>marketGrid.append(ingredient(i,()=>perform({type:'market',index}),canAct,p&&E.missing(p).includes(i))));
+    market.append(marketGrid);
+    const actions=el('div','g-actions');
+    actions.append(button('DOBIERZ KARTĘ',()=>perform({type:'draw'}),'g-btn gold',!canAct||!g.deck.length&&!g.discard.length),
+      button('DOSTAWCA · 2 za 1',()=>supplier(p),'g-btn',!canAct||!p||p.hand.length<2),
+      button('HANDEL',()=>trade(g,p),'g-btn',!canAct||!p?.hand.length||g.tradeUsed),
+      button('ZAKOŃCZ TURĘ',()=>perform({type:'end'}),'g-btn end',!myTurn||!!g.pendingTrade||E.ready(p)));
+    market.append(actions);
+    right.append(market);
+    if(p){
+      const pantry=el('section','g-pantry-panel');drawHand(p,pantry);right.append(pantry);
+      const spec=el('section','g-special-panel');spec.append(titleBlock('Karty specjalne',String(p.specials.length)));
+      const row=el('div','g-special-row');
+      p.specials.forEach(key=>{
+        const info=E.specials[key];
+        const unavailable=key==='ochrona'||!canAct||g.specialUsed||
+          key==='przecena'&&!p.hand.length||key==='promocja'&&g.market.length<2||
+          key==='kradziez'&&!g.players.some(q=>q.id!==p.id&&q.hand.length);
+        const b=button(info.name,()=>playSpecial(g,p,key),'g-special-btn',unavailable);
+        b.title=info.description;b.append(el('small','',info.description));row.append(b);
+      });
+      if(!p.specials.length)row.append(el('p','g-empty','Brak kart specjalnych.'));
+      spec.append(row);right.append(spec);
+    }
+    board.append(recipe,right);body.append(board);
+  }
+  function renderFinished(g,body){
+    const n=el('section','g-result');n.append(el('h2','','KONIEC GRY'));
+    const winners=g.players.filter(p=>g.winners.includes(p.id));n.append(el('p','g-winner',winners.length===1?'Zwycięzca: '+winners[0].nick:'Remis: '+winners.map(p=>p.nick).join(', ')));
+    [...g.players].sort((a,b)=>b.points-a.points).forEach(p=>{
+      const row=el('div','g-result-row');row.append(el('strong','',p.nick),el('span','',p.points+' / 2 dań'));
+      n.append(row);
+    });
+    n.append(el('p','g-note','Gospodarz może wrócić do poczekalni i uruchomić kolejną rozgrywkę.'));body.append(n);
+  }
+  function render(room,s){
+    snapshot=room;viewer=s;const g=room.game;
+    const p=E.player(g,s.id);
+    byId('gameScreen').hidden=false;byId('gameNick').textContent=s.nick;byId('gameRoomCode').textContent=room.code;
+    byId('gameBack').hidden=room.host!==s.id;byId('gameFeedback').hidden=true;closeModal();
+    renderRoster(g,s.id);renderLog(g);
+    const turn=byId('gameTurn');turn.replaceChildren();
+    if(g.phase==='choose')turn.append(el('strong','','Wybór pierwszego dania'),el('span','',g.players.filter(x=>x.active).length+'/'+g.players.length+' gotowych'));
+    else if(g.phase==='play'){
+      const current=E.current(g);
+      turn.append(el('span','g-round','Runda '+g.round),el('strong','g-active-turn',current.id===s.id?'TWOJA TURA':'Gra: '+current.nick),el('span','g-action-count','Akcje: '+g.actions));
+      if(g.endAfterRound)turn.append(el('span','g-last-round','Ostatnia runda'));
+    }else turn.append(el('strong','','Rozgrywka zakończona'));
+    const body=byId('gameBody');body.replaceChildren();
+    if(g.phase==='choose')renderChoose(g,p,body);
+    else if(g.phase==='play')renderGame(g,p,body);
+    else renderFinished(g,body);
+    schedule(g);
+  }
+  function bind(){
+    byId('modalClose').addEventListener('click',closeModal);
+    byId('gameModal').addEventListener('click',event=>{if(event.target===byId('gameModal'))closeModal();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!byId('gameModal').hidden)closeModal();});
+    byId('gameBack').addEventListener('click',()=>{
+      if(snapshot?.game?.phase!=='finished'&&!confirm('Przerwać rozgrywkę i wrócić do poczekalni?'))return;
+      withRoomLock(backToWaiting);
+    });
+    byId('gameLeave').addEventListener('click',()=>{if(confirm('Opuścić pokój?'))withRoomLock(leaveRoom);});
+  }
+  return {render,stop,bind};
+})();

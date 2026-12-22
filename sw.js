@@ -1,11 +1,25 @@
-const VERSION = '1002';
+const VERSION = '1003';
 const PREFIX = 'kuchnja:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const ASSETS = [
-  './','./index.html','./style.css?v=1002','./app.js?v=1002',
+  './','./index.html','./style.css?v=1003','./app.js?v=1003',
+  './game-data.js?v=1003','./game-engine.js?v=1003','./game-ui.js?v=1003',
   './manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png',
   './icons/icon-512.png','./icons/icon-maskable-512.png',
-  './assets/tlo-kuchnja.png','./assets/tlo-kuchnja-pion.png','./assets/fartuch.png'
+  './assets/tlo-kuchnja.png','./assets/tlo-kuchnja-pion.png','./assets/fartuch.png',
+  './assets/dania/01-schabowy-z-ziemniakami.webp',
+  './assets/dania/02-pierogi-ruskie.webp',
+  './assets/dania/03-golabki.webp',
+  './assets/dania/04-bigos.webp',
+  './assets/dania/05-zurek.webp',
+  './assets/dania/06-rosol.webp',
+  './assets/dania/07-placki-ziemniaczane.webp',
+  './assets/dania/08-kotlet-mielony-z-ziemniakami.webp',
+  './assets/dania/09-fasolka-po-bretonsku.webp',
+  './assets/dania/10-kopytka-z-boczkiem.webp',
+  './assets/dania/11-nalesniki-z-serem.webp',
+  './assets/dania/12-kapusniak.webp',
+  './assets/dania/karty-dan.json'
 ];
 self.addEventListener('install',event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

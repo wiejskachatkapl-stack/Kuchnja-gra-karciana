@@ -51,6 +51,7 @@ function persistSession(value) {
   }
 }
 function showLobby(message = '', error = false) {
+  KuchnJAGameUI.stop();
   $('roomScreen').hidden = true;
   $('lobby').hidden = false;
   feedback('loginStatus', message, error);
@@ -76,7 +77,12 @@ function normalizeRoom(room) {
     return {id:p.id,nick:p.nick,bot:false};
   });
   const count = room.seats.filter(Boolean).length;
-  room.started = !!room.started && count >= MIN_PLAYERS && room.seats.some(seat => seat && !seat.bot);
+  room.started = !!room.started && count >= MIN_PLAYERS && room.seats.some(seat => seat && !seat.bot) && room.game?.version === 1;
+  if (room.started) {
+    const ids = new Set(room.seats.filter(Boolean).map(seat=>seat.id));
+    if (!Array.isArray(room.game.players) || room.game.players.length !== count || !room.game.players.every(p=>ids.has(p.id))) room.started=false;
+  }
+  if (!room.started) { delete room.game; delete room.startedAt; }
   return room;
 }
 function playerSeat(room) {
@@ -86,6 +92,11 @@ function showRoom(rawRoom) {
   if (!session) return;
   const room = normalizeRoom(rawRoom);
   if (!room) return;
+  if (room.started && room.game) {
+    $('lobby').hidden=true; $('roomScreen').hidden=true;
+    KuchnJAGameUI.render(room,session);return;
+  }
+  KuchnJAGameUI.stop();
   const count = room.seats.filter(Boolean).length;
   const mine = playerSeat(room);
   const isHost = session.id === room.host;
@@ -144,7 +155,7 @@ function showRoom(rawRoom) {
   $('backToWaiting').hidden = !room.started || !isHost;
   let message;
   if (room.started) {
-    message = 'Rozgrywka została rozpoczęta. Ekran właściwej gry dodamy w kolejnym etapie.';
+    message = 'Rozgrywka została rozpoczęta.';
   } else if (count < MIN_PLAYERS) {
     const needed = MIN_PLAYERS - count;
     message = mine < 0 ? 'Wybierz wolny fartuch lub dołącz do gry. Minimum 3 graczy.' :
@@ -324,6 +335,7 @@ function startGame() {
     const count = room.seats.filter(Boolean).length;
     if (count < MIN_PLAYERS || count > MAX_PLAYERS) return 'Rozgrywka wymaga 3–6 graczy.';
     if (!room.seats.some(seat => seat && !seat.bot)) return 'Do gry musi dołączyć co najmniej jeden gracz.';
+    room.game = KuchnJAGame.newGame(room.seats.filter(Boolean));
     room.started = true;
     room.startedAt = Date.now();
   });
@@ -332,6 +344,7 @@ function backToWaiting() {
   roomChange(room => {
     if (room.host !== session.id) return 'Tylko gospodarz może wrócić do poczekalni.';
     room.started = false;
+    delete room.game;
     delete room.startedAt;
   });
 }
@@ -345,6 +358,7 @@ function leaveRoom() {
       if (index >= 0) {
         room.seats[index] = null;
         room.started = false;
+        delete room.game;
         delete room.startedAt;
       }
       room.players = room.players.filter(p => p.id !== session.id);
@@ -444,6 +458,7 @@ $('install').addEventListener('click',async () => {
   }
 });
 showInstall();
+KuchnJAGameUI.bind();
 try {
   nickInput.value = localStorage.getItem(nickKey) || '';
   const saved = sessionStorage.getItem(sessionKey);
