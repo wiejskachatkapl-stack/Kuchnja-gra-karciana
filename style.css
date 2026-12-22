@@ -617,3 +617,49 @@ button.ingredient-card:hover:not(:disabled){filter:brightness(1.09);transform:tr
   .g-salt-warning img{width:18px;height:18px}
   .g-board .g-recipe-panel:has(.g-salt-warning) .recipe-face{width:min(100%,max(0px,calc((100cqh - 74px) * 2 / 3)))}
 }
+
+/* v1006: oryginalne rysunkowe składniki, kompaktowy układ większej liczby kart */
+.ingredient-card{
+  border:1px solid #b78a43;border-radius:8px;
+  background:linear-gradient(150deg,#fff1ce,#e6c997);
+}
+.ingredient-art{background:#f9e9c6;border-radius:5px}
+.ingredient-art .ingredient-illustration{
+  position:static;inset:auto;width:100%;height:100%;max-width:100%;
+  object-fit:contain;display:block;
+}
+.ingredient-card .ingredient-name{font-family:Georgia,serif;font-weight:900;color:#193e34}
+.ingredient-card.needed{border:2px solid #73d785;box-shadow:0 0 0 1px #59ac6870,0 2px 6px #0005}
+.g-special-count{
+  position:absolute;z-index:3;top:3px;right:3px;
+  background:#205a40;border:1px solid #f1d284;color:#fff4d4;border-radius:5px;
+  padding:2px 4px;font-size:12px;font-weight:900;line-height:1.05;
+}
+.g-board .g-special-row{
+  min-height:0;align-items:stretch;
+  grid-template-rows:repeat(var(--special-rows,1),minmax(0,1fr));
+  grid-template-columns:repeat(var(--special-cols,1),minmax(0,1fr));
+}
+.g-board .g-special-row[data-density="medium"] .g-special-btn,
+.g-board .g-special-row[data-density="dense"] .g-special-btn{
+  min-width:0;min-height:0;max-height:100%;width:100%;height:100%;padding:2px;gap:2px;
+  display:grid;grid-template-rows:minmax(0,1fr) auto;align-content:stretch;container-type:size;
+}
+.g-board .g-special-row[data-density="medium"] .g-special-description,
+.g-board .g-special-row[data-density="dense"] .g-special-description{display:none}
+.g-board .g-special-row[data-density="medium"] .g-special-btn .g-special-art,
+.g-board .g-special-row[data-density="dense"] .g-special-btn .g-special-art{
+  width:min(100%,max(0px,calc(100cqh - 22px)));height:auto;max-height:100%;max-width:100%;min-height:0;margin:auto
+}
+.g-board .g-special-row[data-density="medium"] .g-special-btn .g-special-name,
+.g-board .g-special-row[data-density="dense"] .g-special-btn .g-special-name{
+  font-size:clamp(7px,14cqw,11px);line-height:1.02;overflow-wrap:anywhere;min-width:0;align-self:end
+}
+.g-board .g-special-row[data-density="dense"] .g-special-count{font-size:9px;padding:1px 3px;top:1px;right:1px}
+.g-shuffle:disabled{opacity:.55}
+@media (orientation:portrait),(orientation:landscape) and (max-height:580px){
+  .g-special-count{font-size:9px;padding:1px 3px}
+  .g-board .g-special-row[data-density="dense"]{gap:2px}
+  .g-board .g-special-row[data-density="dense"] .g-special-btn .g-special-art{width:min(100%,max(0px,calc(100cqh - 15px)))}
+  .g-board .g-special-row[data-density="dense"] .g-special-btn .g-special-name{font-size:clamp(7px,14cqw,9px)}
+}

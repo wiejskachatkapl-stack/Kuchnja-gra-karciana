@@ -1,11 +1,11 @@
-KUCHNJA – GRA KARCIANA | v1005 – HANDEL PUBLICZNY I SABOTAŻ
+KUCHNJA – GRA KARCIANA | v1006 – RYSUNKOWE SKŁADNIKI I LOSOWANIE KART SPECJALNYCH
 
 AKTUALIZACJA GITHUB PAGES
-1. Rozpakuj ZIP do istniejącego repozytorium v1004, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
+1. Rozpakuj ZIP do istniejącego repozytorium v1005, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
 2. Zachowaj katalogi assets (w tym assets/dania) i icons oraz plik .nojekyll.
-3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1005. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
-4. To paczka różnicowa v1004 → v1005; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1004.
-5. Aby powrócić do v1004, wgraj pełny pakiet v1004, nie poprzednią paczkę różnicową. Zmiana modelu stanu gry powoduje powrót trwających gier v1004 do poczekalni.
+3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1006. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
+4. To paczka różnicowa v1005 → v1006; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1005.
+5. Zmiana modelu stanu gry powoduje powrót trwających gier v1005 do poczekalni. Aby cofnąć aktualizację, przywróć pliki v1005 zmienione w tej paczce (np. przez historię Git).
 
 TEST Z KOMPUTEREM
 1. Wpisz nick i utwórz pokój.
@@ -16,17 +16,17 @@ TEST Z KOMPUTEREM
 
 ZASADY TESTOWE
 - 12 dań kuchni polskiej; każde wymaga 8 różnych składników. Dostępnych jest 38 rodzajów składników.
-- Na start 5 własnych składników i jedna karta specjalna. Każdy wybiera jedno z dwóch losowych dań; komputery wybierają samodzielnie.
+- Na start 5 własnych składników i losowo od 1 do 3 kart specjalnych. Każdy wybiera jedno z dwóch losowych dań; komputery wybierają samodzielnie.
 - Kolejność tur jest losowana. Na targu jest do ośmiu odkrytych składników.
-- W swojej turze wykonujesz dwie akcje: weź składnik z targu, dobierz losową kartę, wymień składniki, przemieść towary na targu lub zagraj kartę specjalną. Możesz też zakończyć turę wcześniej.
-- PRZEMIESZAJ TARG: wymień wszystkie odkryte karty za jedną akcję. Jeśli pula jest pusta, ruch nie jest dostępny. Stare karty odkłada się na bok przed dobraniem nowych; wracają do puli odrzutów.
+- W swojej turze wykonujesz dwie akcje: weź składnik z targu, dobierz losową kartę (20% szans na kartę specjalną, jeżeli dostępna), wymień składniki, przemieść towary na targu lub zagraj kartę specjalną. Możesz też zakończyć turę wcześniej.
+- PRZEMIESZAJ TARG: każdy gracz może wymienić wszystkie odkryte karty tylko raz na całą rozgrywkę za jedną akcję. Karta Nowa dostawa pozwala wykorzystać ten sam limit bez kosztu akcji. Jeśli pula jest pusta, ruch nie jest dostępny. Stare karty odkłada się na bok przed dobraniem nowych; wracają do puli odrzutów.
 - Składniki pasujące do przepisu są automatycznie zaznaczane na karcie dania. Pozostałe trafiają do spiżarni. Identyczne produkty tworzą jedną kartę z licznikiem sztuk; wszystkie typy produktów są widoczne w dopasowanej siatce bez poziomego przewijania.
 - Dostawca: oddaj dwa zbędne składniki za jeden wybrany brakujący. Jeśli wszystkie karty danego składnika są u graczy, zamówienie realizuje hurtownia, aby gra nie utknęła.
 - Handel publiczny: wystaw jeden zbędny składnik i wskaż, czego potrzebujesz. Wystawienie kosztuje jedną akcję; oferowany składnik opuszcza spiżarnię i jest zarezerwowany. Każdy inny aktywny gracz posiadający żądany składnik może przyjąć ofertę, także poza swoją turą. Przyjęcie jest bezpłatne dla kupującego. Pierwszy chętny dokonuje wymiany. Oferta nie zatrzymuje gry. Wygasa z początkiem kolejnej tury wystawiającego; można ją też wycofać wcześniej. W obu przypadkach składnik wraca, ale akcja nie jest zwracana.
-- Karty specjalne: Promocja (dwa składniki z targu), Dostawa ekspresowa (brakujący składnik), Pomoc kucharza (dodatkowa akcja), Nowa dostawa (odśwież targ bez kosztu akcji), Podkradanie (losowy składnik z nieprzypisanej spiżarni), Ochrona spiżarni (automatyczna ochrona przed jednym podkradaniem), Przecena (wymiana 1 za 1 u dostawcy). Nowe karty: Brak gazu (przeciwnik traci dwie pełne tury), Zabierz składnik (zabierz losowy już zebrany składnik z aktywnego przepisu przeciwnika do własnych zasobów), Przesolona potrawa (dodaje wirtualną dodatkową sól i uniemożliwia gotowanie), Neutralizator (usuwa dodatkową sól).
+- Karty specjalne: Promocja (dwa składniki z targu), Dostawa ekspresowa (brakujący składnik), Pomoc kucharza (dodatkowa akcja), Nowa dostawa (wykorzystaj swoje jedyne przemieszanie targu bez kosztu akcji), Podkradanie (losowy składnik z nieprzypisanej spiżarni), Ochrona spiżarni (automatyczna ochrona przed jednym podkradaniem), Przecena (wymiana 1 za 1 u dostawcy). Nowe karty: Brak gazu (przeciwnik traci dwie pełne tury), Zabierz składnik (zabierz losowy już zebrany składnik z aktywnego przepisu przeciwnika do własnych zasobów), Przesolona potrawa (dodaje wirtualną dodatkową sól i uniemożliwia gotowanie), Neutralizator (usuwa dodatkową sól).
 - Każda nowa karta występuje w 2 egzemplarzach. Neutralizatory są przechowywane u dostawcy, pozostałe karty w talii specjalnej. Neutralizator kosztuje 2 zbędne składniki i 1 akcję, a jego zagranie kosztuje 1 akcję; po użyciu karta wraca do dostawcy. Nie można ponownie przesolić już przesolonego dania ani dołożyć kolejnej blokady gazu przed zakończeniem poprzedniej.
 - Maksymalnie jedna aktywna karta specjalna na turę. Pomoc kucharza i Nowa dostawa nie kosztują akcji; ochrona działa automatycznie.
-- Gdy zbierzesz wszystkie 8 składników i nie masz nadmiaru soli, kliknij UGOTUJ DANIE. Gotowanie nie kosztuje akcji. Po pierwszym daniu dostajesz następny przepis i nową kartę specjalną.
+- Gdy zbierzesz wszystkie 8 składników i nie masz nadmiaru soli, kliknij UGOTUJ DANIE. Gotowanie nie kosztuje akcji. Po pierwszym daniu dostajesz następny przepis i losowo od 1 do 3 kart specjalnych, o ile talia ma wystarczającą liczbę kart. Identyczne karty specjalne mają licznik sztuk, a każda karta jest oddzielnym egzemplarzem.
 - Kto pierwszy ugotuje dwa dania, uruchamia ostatnią rundę: pozostali kucharze, którzy jeszcze nie grali w tej rundzie, kończą swoje tury. Jeśli więcej niż jeden gracz osiągnie dwa dania, jest remis.
 - Gospodarz może przerwać lub zakończyć grę i wrócić do poczekalni. Wyjście uczestnika w trakcie gry resetuje rozgrywkę.
 
@@ -39,11 +39,12 @@ OGRANICZENIA PROTOTYPU
 PWA
 - Zatwierdzone tła tytułowe i grafika fartucha oraz ikony pozostają bez zmian.
 - Instalacja dostępna w Chrome/Edge przy obsłudze PWA; iOS — Safari, Udostępnij, Do ekranu początkowego.
-- Karty dań mają format WebP; obrazy składników są pobierane z tych samych kart, bez mnożenia plików graficznych.
+- Karty dań i 38 nowych rysunkowych ilustracji składników są zapisane w formacie WebP. Dotychczasowe karty dań nie zostały zmienione.
 - Wszystkie zasoby rozgrywki są uwzględnione w cache PWA.
 
-NOWOŚCI v1005
-- Publiczne oferty widoczne u wszystkich graczy, bez blokowania tur.
-- Brak gazu, Zabierz składnik, Przesolona potrawa i Neutralizator: po 2 sztuki.
-- Cztery nowe ilustracje WebP, komunikaty o braku gazu i dodatkowej soli na planszy.
-- Neutralizator dostępny u dostawcy za dwa zbędne składniki tylko przy przesolonym daniu.
+NOWOŚCI v1006
+- Wszystkie 38 składników ma osobne rysunkowe ilustracje.
+- Losowy przydział 1–3 kart specjalnych na początku i po pierwszym ugotowanym daniu.
+- Losowe karty specjalne w czasie dobierania (20% szans, jeśli dostępne).
+- Każdy gracz ma jeden wspólny limit przemieszania targu na całą rozgrywkę (przycisk i karta Nowa dostawa).
+- Składniki i karty specjalne bez przewijanej spiżarni; duplikaty z licznikiem sztuk.

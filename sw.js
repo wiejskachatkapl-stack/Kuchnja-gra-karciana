@@ -1,9 +1,9 @@
-const VERSION = '1005';
+const VERSION = '1006';
 const PREFIX = 'kuchnja:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const ASSETS = [
-  './','./index.html','./style.css?v=1005','./app.js?v=1005',
-  './game-data.js?v=1005','./game-engine.js?v=1005','./game-ui.js?v=1005',
+  './','./index.html','./style.css?v=1006','./app.js?v=1006',
+  './game-data.js?v=1006','./game-engine.js?v=1006','./game-ui.js?v=1006',
   './manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png',
   './icons/icon-512.png','./icons/icon-maskable-512.png',
   './assets/tlo-kuchnja.png','./assets/tlo-kuchnja-pion.png','./assets/fartuch.png',
@@ -31,7 +31,45 @@ const ASSETS = [
   './assets/specjalne/gaz.webp',
   './assets/specjalne/zabierz.webp',
   './assets/specjalne/przesolona.webp',
-  './assets/specjalne/neutralizator.webp'
+  './assets/specjalne/neutralizator.webp',
+  './assets/skladniki/biala-kielbasa.webp',
+  './assets/skladniki/boczek.webp',
+  './assets/skladniki/bulka-tarta.webp',
+  './assets/skladniki/cebula.webp',
+  './assets/skladniki/cukier-waniliowy.webp',
+  './assets/skladniki/cukier.webp',
+  './assets/skladniki/czosnek.webp',
+  './assets/skladniki/fasola.webp',
+  './assets/skladniki/jajko.webp',
+  './assets/skladniki/kapusta-biala.webp',
+  './assets/skladniki/kapusta-kiszona.webp',
+  './assets/skladniki/kielbasa.webp',
+  './assets/skladniki/kurczak.webp',
+  './assets/skladniki/lisc-laurowy.webp',
+  './assets/skladniki/majeranek.webp',
+  './assets/skladniki/maka.webp',
+  './assets/skladniki/makaron.webp',
+  './assets/skladniki/marchew.webp',
+  './assets/skladniki/maslo.webp',
+  './assets/skladniki/mieso-mielone.webp',
+  './assets/skladniki/mleko.webp',
+  './assets/skladniki/olej.webp',
+  './assets/skladniki/passata-pomidorowa.webp',
+  './assets/skladniki/pieprz.webp',
+  './assets/skladniki/pietruszka.webp',
+  './assets/skladniki/ryz.webp',
+  './assets/skladniki/schab.webp',
+  './assets/skladniki/seler.webp',
+  './assets/skladniki/smalec.webp',
+  './assets/skladniki/smietana.webp',
+  './assets/skladniki/sol.webp',
+  './assets/skladniki/suszone-grzyby.webp',
+  './assets/skladniki/suszone-sliwki.webp',
+  './assets/skladniki/twarog.webp',
+  './assets/skladniki/wieprzowina.webp',
+  './assets/skladniki/zakwas-zytni.webp',
+  './assets/skladniki/ziele-angielskie.webp',
+  './assets/skladniki/ziemniaki.webp'
 ];
 self.addEventListener('install',event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

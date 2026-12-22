@@ -7,7 +7,7 @@ const KuchnJAGame = (() => {
     promocja:{name:'Promocja',description:'Weź dwa wybrane składniki z targu.'},
     dostawa:{name:'Dostawa ekspresowa',description:'Weź wybrany brakujący składnik.'},
     pomoc:{name:'Pomoc kucharza',description:'Zyskaj jedną dodatkową akcję. Nie zużywa akcji.'},
-    nowa:{name:'Nowa dostawa',description:'Wymień wszystkie karty targu bez utraty akcji.'},
+    nowa:{name:'Nowa dostawa',description:'Wykorzystaj swoje jedyne przemieszanie targu bez utraty akcji.'},
     kradziez:{name:'Podkradanie',description:'Zabierz losowy składnik ze spiżarni przeciwnika.'},
     ochrona:{name:'Ochrona spiżarni',description:'Automatycznie chroni spiżarnię przed jednym podkradaniem.'},
     przecena:{name:'Przecena',description:'Oddaj jeden zbędny składnik za wybrany brakujący.'},
@@ -16,7 +16,7 @@ const KuchnJAGame = (() => {
     przesolona:{name:'Przesolona potrawa',description:'Dodaj rywalowi dodatkową sól. Musi użyć Neutralizatora.'},
     neutralizator:{name:'Neutralizator',description:'Usuń dodatkową sól ze swojego przepisu.'}
   };
-  const GOAL=2, MARKET=8;
+  const GOAL=2, MARKET=8, SPECIAL_DRAW_CHANCE=0.20;
   function shuffle(arr) {
     for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
     return arr;
@@ -29,6 +29,7 @@ const KuchnJAGame = (() => {
   function draw(g){if(!g.deck.length && g.discard.length)g.deck=shuffle(g.discard.splice(0));return g.deck.pop()||null;}
   function refill(g){while(g.market.length<MARKET){const item=draw(g);if(!item)break;g.market.push(item);}}
   function canRefreshMarket(g){return g.deck.length+g.discard.length>0;}
+  function canShuffleMarket(g,p){return !!p&&!p.marketShuffleUsed&&canRefreshMarket(g);}
   function refreshMarket(g){
     if(!canRefreshMarket(g))return false;
     // Dotychczasowe karty odkładamy na bok: nowy targ w pierwszej kolejności
@@ -41,7 +42,28 @@ const KuchnJAGame = (() => {
     }else g.discard.push(...old);
     return true;
   }
-  function addSpecial(g,p){if(!g.specialDeck.length && g.specialDiscard.length)g.specialDeck=shuffle(g.specialDiscard.splice(0));const s=g.specialDeck.pop();if(s)p.specials.push(s);}
+  function specialAvailable(g){return g.specialDeck.length+g.specialDiscard.length>0;}
+  function addSpecial(g,p){
+    if(!g.specialDeck.length && g.specialDiscard.length)g.specialDeck=shuffle(g.specialDiscard.splice(0));
+    const s=g.specialDeck.pop();
+    if(s)p.specials.push(s);
+    return s||null;
+  }
+  function randomSpecials(g,p){
+    const count=1+Math.floor(Math.random()*3);let gained=0;
+    for(let i=0;i<count;i++)if(addSpecial(g,p))gained++;else break;
+    return gained;
+  }
+  function canDraw(g){return g.deck.length+g.discard.length>0||specialAvailable(g);}
+  function blindDraw(g,p){
+    if(specialAvailable(g)&&(g.deck.length+g.discard.length===0||Math.random()<SPECIAL_DRAW_CHANCE)){
+      const key=addSpecial(g,p);
+      if(key){log(g,p.nick+' dobrał(a) kartę specjalną.');return true;}
+    }
+    const item=draw(g);
+    if(!item)return false;
+    gain(p,item);log(g,p.nick+' dobrał(a) składnik.');return true;
+  }
   function gain(p,item){
     if(!item)return;
     if(missing(p).includes(item))p.collected.push(item);
@@ -96,11 +118,11 @@ const KuchnJAGame = (() => {
   }
   function newGame(seats){
     if(seats.length<3||seats.length>6)throw Error('Gra wymaga 3–6 uczestników.');
-    const g={version:2,seq:0,phase:'choose',players:shuffle(seats.map(s=>({id:s.id,nick:s.nick,bot:s.bot===true,hand:[],collected:[],active:null,options:[],points:0,cooked:[],specials:[],gasTurns:0,oversalted:false}))),deck:shuffle(Object.entries(frequency).flatMap(([name,n])=>Array(Math.max(2,n)).fill(name))),discard:[],market:[],dishDeck:shuffle(KUCHNJA_RECIPES.map(r=>r.id)),specialDeck:shuffle(Object.keys(specials).filter(k=>k!=='neutralizator').flatMap(k=>[k,k])),specialDiscard:[],turnIndex:0,round:0,turnNumber:0,actions:0,specialUsed:false,tradeUsed:false,offers:[],neutralizerStock:2,endAfterRound:false,winners:[],log:[]};
+    const g={version:3,seq:0,phase:'choose',players:shuffle(seats.map(s=>({id:s.id,nick:s.nick,bot:s.bot===true,hand:[],collected:[],active:null,options:[],points:0,cooked:[],specials:[],gasTurns:0,oversalted:false,marketShuffleUsed:false}))),deck:shuffle(Object.entries(frequency).flatMap(([name,n])=>Array(Math.max(2,n)).fill(name))),discard:[],market:[],dishDeck:shuffle(KUCHNJA_RECIPES.map(r=>r.id)),specialDeck:shuffle(Object.keys(specials).filter(k=>k!=='neutralizator').flatMap(k=>[k,k])),specialDiscard:[],turnIndex:0,round:0,turnNumber:0,actions:0,specialUsed:false,tradeUsed:false,offers:[],neutralizerStock:2,endAfterRound:false,winners:[],log:[]};
     for(const p of g.players){
       for(let i=0;i<5;i++){const item=draw(g);if(item)p.hand.push(item);}
       p.options=[g.dishDeck.pop(),g.dishDeck.pop()];
-      addSpecial(g,p);
+      randomSpecials(g,p);
     }
     refill(g);
     for(const p of g.players.filter(x=>x.bot)){
@@ -144,7 +166,7 @@ const KuchnJAGame = (() => {
       const options=Object.keys(recipes).filter(r=>!g.players.some(x=>x.active===r)&&!p.cooked.includes(r));
       assign(p,shuffle(options)[0]||null);
     }
-    addSpecial(g,p);
+    const bonus=randomSpecials(g,p);if(bonus)log(g,p.nick+' otrzymał(a) '+bonus+' kart specjalnych za danie.');
     if(g.actions<=0&&!ready(p))nextTurn(g);
     return null;
   }
@@ -192,7 +214,9 @@ const KuchnJAGame = (() => {
     }else if(type==='pomoc'){
       g.actions++;
     }else if(type==='nowa'){
+      if(p.marketShuffleUsed)return 'Wykorzystano już przemieszanie targu w tej grze.';
       if(!refreshMarket(g))return 'Nie ma innych kart do wystawienia na targu.';
+      p.marketShuffleUsed=true;
     }else if(type==='kradziez'){
       const victim=targets(g,p,type).find(q=>q.id===a.target);
       if(!victim)return 'Przeciwnik nie ma wolnych składników.';
@@ -245,12 +269,13 @@ const KuchnJAGame = (() => {
       if(!item)return 'To miejsce targu jest puste.';
       log(g,p.nick+' wziął(a) z targu: '+item+'.');consume(g,p);
     }else if(a.type==='shuffleMarket'){
+      if(p.marketShuffleUsed)return 'Wykorzystano już przemieszanie targu w tej grze.';
       if(!refreshMarket(g))return 'Nie ma innych kart do wystawienia na targu.';
+      p.marketShuffleUsed=true;
       log(g,p.nick+' przemieszał(a) karty na targu.');consume(g,p);
     }else if(a.type==='draw'){
-      const item=draw(g);
-      if(!item)return 'Talia jest pusta.';
-      gain(p,item);log(g,p.nick+' dobrał(a) składnik.');consume(g,p);
+      if(!blindDraw(g,p))return 'Talia jest pusta.';
+      consume(g,p);
     }else if(a.type==='supplier'){
       if(!missing(p).includes(a.want))return 'Wybierz brakujący składnik.';
       if(!Array.isArray(a.indices)||a.indices.length!==2)return 'Wybierz dokładnie dwa składniki.';
@@ -299,11 +324,11 @@ const KuchnJAGame = (() => {
       }
       if(p.specials.includes('dostawa')&&target)return {type:'special',special:'dostawa',want:target};
       if(p.specials.includes('przecena')&&p.hand.length&&target)return {type:'special',special:'przecena',index:0,want:target};
-      if(p.specials.includes('kradziez')&&g.players.some(q=>q!==p&&q.hand.length)){
-        const q=g.players.filter(q=>q!==p&&q.hand.length).sort((a,b)=>b.hand.length-a.hand.length)[0];
+      if(p.specials.includes('kradziez')&&targets(g,p,'kradziez').length){
+        const q=targets(g,p,'kradziez').sort((a,b)=>b.hand.length-a.hand.length)[0];
         return {type:'special',special:'kradziez',target:q.id};
       }
-      if(p.specials.includes('nowa')&&!good.length&&canRefreshMarket(g))return {type:'special',special:'nowa'};
+      if(p.specials.includes('nowa')&&!good.length&&canShuffleMarket(g,p))return {type:'special',special:'nowa'};
     }
     if(good.length)return {type:'market',index:good.sort((a,b)=>frequency[g.market[a]]-frequency[g.market[b]])[0]};
     if(!g.tradeUsed&&p.hand.length&&target&&g.actions>1&&!p.oversalted){
@@ -311,10 +336,10 @@ const KuchnJAGame = (() => {
       if(idx>=0)return {type:'trade',index:idx,want:target};
     }
     if(p.hand.length>=2&&target)return {type:'supplier',indices:[0,1],want:target};
-    if(g.actions===2&&g.market.length>=4&&canRefreshMarket(g)&&Math.random()<0.3)return {type:'shuffleMarket'};
-    if(g.deck.length||g.discard.length)return {type:'draw'};
+    if(g.actions===2&&g.market.length>=4&&canShuffleMarket(g,p)&&Math.random()<0.3)return {type:'shuffleMarket'};
+    if(canDraw(g))return {type:'draw'};
     if(g.market.length)return {type:'market',index:0};
     return {type:'end'};
   }
-  return {recipes,frequency,specials,GOAL,newGame,act,current,player,missing,ready,botAction,canRefreshMarket,canAcceptOffer,canBuyNeutralizer,targets};
+  return {recipes,frequency,specials,GOAL,newGame,act,current,player,missing,ready,botAction,canRefreshMarket,canShuffleMarket,canDraw,canAcceptOffer,canBuyNeutralizer,targets};
 })();

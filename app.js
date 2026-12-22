@@ -77,7 +77,7 @@ function normalizeRoom(room) {
     return {id:p.id,nick:p.nick,bot:false};
   });
   const count = room.seats.filter(Boolean).length;
-  room.started = !!room.started && count >= MIN_PLAYERS && room.seats.some(seat => seat && !seat.bot) && room.game?.version === 2;
+  room.started = !!room.started && count >= MIN_PLAYERS && room.seats.some(seat => seat && !seat.bot) && room.game?.version === 3;
   if (room.started) {
     const ids = new Set(room.seats.filter(Boolean).map(seat=>seat.id));
     if (!Array.isArray(room.game.players) || room.game.players.length !== count || !room.game.players.every(p=>ids.has(p.id))) room.started=false;
