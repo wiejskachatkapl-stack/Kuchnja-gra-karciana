@@ -12,8 +12,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=1001">
-  <script defer src="./app.js?v=1001"></script>
+  <link rel="stylesheet" href="./style.css?v=1002">
+  <script defer src="./app.js?v=1002"></script>
 </head>
 <body>
   <picture class="background" aria-hidden="true">
@@ -38,23 +38,38 @@
       </form>
       <button class="install-button" id="install" type="button" hidden>ZAINSTALUJ APLIKACJĘ <span aria-hidden="true">↓</span></button>
       <p class="feedback" id="loginStatus" role="status" hidden></p>
-      <p class="version">Tryb lokalny · v1001</p>
+      <p class="version">Tryb lokalny · v1002</p>
     </section>
   </main>
-  <main class="screen" id="roomScreen" hidden>
-    <section class="panel room-panel" aria-labelledby="roomTitle">
-      <div class="panel-header">
-        <h2 id="roomTitle">Pokój gry</h2>
-        <button class="icon-button fullscreen" type="button" aria-label="Pełny ekran" title="Pełny ekran">⛶</button>
+  <main class="waiting-screen" id="roomScreen" hidden>
+    <header class="waiting-top">
+      <div class="waiting-player"><span>Gracz:</span> <strong id="playerNick"></strong><small>v1002</small></div>
+      <button class="waiting-code" id="copyCode" type="button" title="Kopiuj kod pokoju">Pokój: <strong id="roomCode"></strong> <span aria-hidden="true">⎘</span></button>
+      <div class="waiting-top-actions">
+        <button class="room-fullscreen fullscreen" type="button" aria-label="Pełny ekran" title="Pełny ekran">⛶</button>
+        <button class="room-exit" id="leave" type="button">WYJŚCIE</button>
       </div>
-      <div class="room-meta"><span>Gracz: <strong id="playerNick"></strong></span></div>
-      <button class="room-code" id="copyCode" type="button" title="Kopiuj kod pokoju"><span>KOD POKOJU</span><strong id="roomCode"></strong><small>Kopiuj kod</small></button>
-      <div class="players-heading"><h3>Gracze</h3><span id="playerCount"></span></div>
-      <ul class="players" id="players"></ul>
-      <p class="room-message">Tryb testowy: gracze mogą dołączać w innych kartach tej samej przeglądarki. Rozgrywka pojawi się w kolejnej wersji.</p>
-      <p class="feedback" id="roomStatus" role="status" hidden></p>
-      <button class="button exit" id="leave" type="button">WYJŚCIE <span aria-hidden="true">↪</span></button>
-      <p class="version">KuchnJA · v1001</p>
+    </header>
+    <section class="waiting-content" aria-labelledby="roomTitle">
+      <div class="waiting-heading">
+        <h2 id="roomTitle">Poczekalnia</h2>
+        <div class="seat-count" aria-live="polite"><strong id="playerCount">0</strong><span> / 6 graczy</span></div>
+      </div>
+      <div class="aprons" id="seats" aria-label="Sześć miejsc w grze"></div>
+      <div class="waiting-bottom">
+        <p class="waiting-message" id="roomMessage" role="status"></p>
+        <p class="waiting-feedback" id="roomStatus" role="status" hidden></p>
+        <div class="waiting-actions" id="waitingActions">
+          <button class="waiting-button primary" id="joinGame" type="button">DOŁĄCZ DO GRY</button>
+          <button class="waiting-button secondary" id="leaveGame" type="button" hidden>OPUŚĆ MIEJSCE</button>
+          <div class="bot-actions" id="botActions" hidden>
+            <button class="waiting-button secondary" id="removeBot" type="button" disabled><span aria-hidden="true">−</span> USUŃ KOMPUTER</button>
+            <button class="waiting-button secondary" id="addBot" type="button"><span aria-hidden="true">+</span> DODAJ KOMPUTER</button>
+          </div>
+          <button class="waiting-button start-game" id="startGame" type="button" hidden>ROZPOCZNIJ GRĘ</button>
+        </div>
+        <button class="waiting-button secondary" id="backToWaiting" type="button" hidden>WRÓĆ DO POCZEKALNI</button>
+      </div>
     </section>
   </main>
 </body>

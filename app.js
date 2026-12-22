@@ -55,31 +55,108 @@ function showLobby(message = '', error = false) {
   $('lobby').hidden = false;
   feedback('loginStatus', message, error);
 }
-function showRoom(room) {
+const MIN_PLAYERS = 3;
+const MAX_PLAYERS = 6;
+
+function normalizeRoom(room) {
+  if (!room || !Array.isArray(room.players)) return null;
+  if (!room.players.some(p => p.id === room.host)) room.host = room.players[0]?.id || null;
+  const oldSeats = Array.isArray(room.seats) ? room.seats : [];
+  const used = new Set();
+  room.seats = Array.from({length:MAX_PLAYERS}, (_, i) => {
+    const seat = oldSeats[i];
+    if (!seat || !seat.id || used.has(seat.id)) return null;
+    if (seat.bot === true) {
+      used.add(seat.id);
+      return {id:seat.id,nick:String(seat.nick || 'Komputer'),bot:true};
+    }
+    const p = room.players.find(player => player.id === seat.id);
+    if (!p) return null;
+    used.add(p.id);
+    return {id:p.id,nick:p.nick,bot:false};
+  });
+  const count = room.seats.filter(Boolean).length;
+  room.started = !!room.started && count >= MIN_PLAYERS && room.seats.some(seat => seat && !seat.bot);
+  return room;
+}
+function playerSeat(room) {
+  return room.seats.findIndex(seat => seat?.id === session?.id && !seat.bot);
+}
+function showRoom(rawRoom) {
   if (!session) return;
+  const room = normalizeRoom(rawRoom);
+  if (!room) return;
+  const count = room.seats.filter(Boolean).length;
+  const mine = playerSeat(room);
+  const isHost = session.id === room.host;
+  const bots = room.seats.filter(seat => seat?.bot).length;
+  const humans = count - bots;
   $('lobby').hidden = true;
   $('roomScreen').hidden = false;
   $('playerNick').textContent = session.nick;
   $('roomCode').textContent = session.code;
-  $('playerCount').textContent = String(room.players.length);
-  const list = $('players');
+  $('playerCount').textContent = String(count);
+  $('roomTitle').textContent = room.started ? 'Gra rozpoczęta' : 'Poczekalnia';
+
+  const list = $('seats');
   list.replaceChildren();
-  room.players.forEach(p => {
-    const row = document.createElement('li');
-    const name = document.createElement('span');
-    name.textContent = p.nick;
-    row.append(name);
-    const labels = [];
-    if (p.id === room.host) labels.push('Gospodarz');
-    if (p.id === session.id) labels.push('Ty');
-    if (labels.length) {
-      const tag = document.createElement('span');
-      tag.className = 'player-tag';
-      tag.textContent = labels.join(' · ');
-      row.append(tag);
+  room.seats.forEach((seat,index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'seat';
+    const self = seat && !seat.bot && seat.id === session.id;
+    const state = !seat ? 'empty' : self ? 'self' : seat.bot ? 'bot' : 'human';
+    button.dataset.state = state;
+    button.disabled = !!seat || mine >= 0 || room.started;
+    button.setAttribute('aria-label', seat ? 'Fartuch ' + (index + 1) + ': ' + seat.nick : 'Wolny fartuch ' + (index + 1) + ' — dołącz do gry');
+    const img = document.createElement('img');
+    img.src = './assets/fartuch.png';
+    img.alt = '';
+    img.draggable = false;
+    const label = document.createElement('span');
+    label.className = 'seat-label';
+    label.textContent = seat ? seat.nick : 'WOLNE';
+    if (seat) {
+      button.title = seat.nick;
+      label.dataset.long = String(seat.nick.length > 12);
     }
-    list.append(row);
+    button.append(img,label);
+    if (seat) {
+      const tagText = [self ? 'Ty' : '', !seat.bot && seat.id === room.host ? 'Gospodarz' : ''].filter(Boolean).join(' · ');
+      if (tagText) {
+        const tag = document.createElement('span');
+        tag.className = 'seat-tag';
+        tag.textContent = tagText;
+        button.append(tag);
+      }
+    }
+    if (!button.disabled) button.addEventListener('click', () => withRoomLock(() => joinGame(index)));
+    list.append(button);
   });
+  $('waitingActions').hidden = room.started;
+  $('joinGame').hidden = mine >= 0 || room.started;
+  $('joinGame').disabled = count >= MAX_PLAYERS || room.started;
+  $('leaveGame').hidden = mine < 0 || room.started;
+  $('botActions').hidden = !isHost || room.started;
+  $('addBot').disabled = count >= MAX_PLAYERS || humans === 0;
+  $('removeBot').disabled = bots === 0;
+  $('startGame').hidden = room.started || !isHost || count < MIN_PLAYERS || count > MAX_PLAYERS || humans === 0;
+  $('backToWaiting').hidden = !room.started || !isHost;
+  let message;
+  if (room.started) {
+    message = 'Rozgrywka została rozpoczęta. Ekran właściwej gry dodamy w kolejnym etapie.';
+  } else if (count < MIN_PLAYERS) {
+    const needed = MIN_PLAYERS - count;
+    message = mine < 0 ? 'Wybierz wolny fartuch lub dołącz do gry. Minimum 3 graczy.' :
+      'Do rozpoczęcia gry brakuje ' + needed + (needed === 1 ? ' gracza.' : ' graczy.');
+  } else if (mine < 0 && count < MAX_PLAYERS) {
+    message = 'Możesz jeszcze dołączyć do gry.';
+  } else if (mine < 0 && count === MAX_PLAYERS) {
+    message = 'Wszystkie miejsca są zajęte.';
+  } else {
+    message = isHost ? 'Możesz rozpocząć grę.' : 'Oczekiwanie na rozpoczęcie gry przez gospodarza.';
+  }
+  $('roomMessage').textContent = message;
 }
 function refreshRoom() {
   if (!session) return;
@@ -107,6 +184,15 @@ function validNick() {
 function storageError() {
   feedback('loginStatus', 'Nie udało się zapisać danych. Sprawdź, czy przeglądarka zezwala na pamięć lokalną.', true);
 }
+function withRoomLock(task) {
+  // Gdy Web Locks są dostępne, operacje modyfikujące pokoje są serializowane także pomiędzy kartami.
+  if (navigator.locks?.request) {
+    return navigator.locks.request(roomsKey, task).catch(() => {
+      feedback(session ? 'roomStatus' : 'loginStatus','Nie udało się zapisać zmiany. Spróbuj ponownie.',true);
+    });
+  }
+  return task();
+}
 function createRoom() {
   const nick = validNick();
   if (!nick) return;
@@ -115,7 +201,7 @@ function createRoom() {
     let code;
     do { code = randomString(5); } while (Object.hasOwn(rooms, code));
     const id = playerId();
-    const room = {code, host:id, createdAt:Date.now(), players:[{id,nick}]};
+    const room = {code,host:id,createdAt:Date.now(),players:[{id,nick}],seats:Array(MAX_PLAYERS).fill(null),started:false};
     rooms[code] = room;
     writeRooms(rooms);
     persistSession({code,id,nick});
@@ -134,36 +220,139 @@ function joinRoom() {
   }
   try {
     const rooms = readRooms();
-    const room = Object.hasOwn(rooms,code) ? rooms[code] : null;
-    if (!room || !Array.isArray(room.players)) {
+    const room = normalizeRoom(Object.hasOwn(rooms,code) ? rooms[code] : null);
+    if (!room) {
       feedback('loginStatus','Nie znaleziono pokoju w tej przeglądarce. Sprawdź kod.',true);
       codeInput.focus();
       return;
     }
     const id = playerId();
-    if (room.players.some(p => p.id !== id && p.nick.toLowerCase() === nick.toLowerCase())) {
+    const old = room.players.find(p => p.id === id);
+    if (room.started && !old) {
+      feedback('loginStatus','Gra w tym pokoju już się rozpoczęła.',true);
+      return;
+    }
+    if (!old && room.players.length >= MAX_PLAYERS) {
+      feedback('loginStatus','W tym pokoju jest już sześciu graczy.',true);
+      return;
+    }
+    if (room.players.some(p => p.id !== id && p.nick.toLowerCase() === nick.toLowerCase()) ||
+        room.seats.some(seat => seat?.bot && seat.nick.toLowerCase() === nick.toLowerCase())) {
       feedback('loginStatus','Ten nick jest już zajęty w tym pokoju.',true);
       nickInput.focus();
       return;
     }
-    const old = room.players.find(p => p.id === id);
     if (old) old.nick = nick;
     else room.players.push({id,nick});
+    normalizeRoom(room);
     writeRooms(rooms);
     persistSession({code,id,nick});
     showRoom(room);
     feedback('roomStatus');
   } catch { storageError(); }
 }
+function roomChange(action) {
+  if (!session) return;
+  try {
+    const rooms = readRooms();
+    const room = normalizeRoom(rooms[session.code]);
+    if (!room || !room.players.some(p => p.id === session.id)) {
+      persistSession(null);
+      showLobby('Ten pokój nie jest już dostępny.',true);
+      return;
+    }
+    const message = action(room);
+    if (message) {
+      showRoom(room);
+      feedback('roomStatus',message,true);
+      return;
+    }
+    writeRooms(rooms);
+    showRoom(room);
+    feedback('roomStatus');
+  } catch {
+    feedback('roomStatus','Nie udało się zapisać zmiany. Spróbuj ponownie.',true);
+  }
+}
+function joinGame(index = null) {
+  roomChange(room => {
+    if (room.started) return 'Gra została już rozpoczęta.';
+    if (playerSeat(room) >= 0) return 'Masz już swój fartuch.';
+    const target = index === null ? room.seats.findIndex(seat => !seat) : index;
+    if (target < 0 || target >= MAX_PLAYERS || room.seats[target]) return 'To miejsce jest już zajęte.';
+    const player = room.players.find(p => p.id === session.id);
+    room.seats[target] = {id:player.id,nick:player.nick,bot:false};
+  });
+}
+function leaveGame() {
+  roomChange(room => {
+    if (room.started) return 'Gra została już rozpoczęta.';
+    const index = playerSeat(room);
+    if (index >= 0) room.seats[index] = null;
+    // Nie zostawiamy samych komputerów bez żadnego uczestnika.
+    if (!room.seats.some(seat => seat && !seat.bot)) room.seats = Array(MAX_PLAYERS).fill(null);
+  });
+}
+function addComputer() {
+  roomChange(room => {
+    if (room.host !== session.id || room.started) return 'Tylko gospodarz może dodać komputer w poczekalni.';
+    if (!room.seats.some(seat => seat && !seat.bot)) return 'Najpierw do gry musi dołączyć gracz.';
+    const index = room.seats.findIndex(seat => !seat);
+    if (index < 0) return 'Wszystkie miejsca są zajęte.';
+    const names = new Set([...room.players.map(p => p.nick.toLowerCase()),...room.seats.filter(Boolean).map(seat => seat.nick.toLowerCase())]);
+    let n=1;
+    while (names.has(('Komputer '+n).toLowerCase())) n++;
+    room.seats[index] = {id:'bot-'+randomString(16),nick:'Komputer '+n,bot:true};
+  });
+}
+function removeComputer() {
+  roomChange(room => {
+    if (room.host !== session.id || room.started) return 'Tylko gospodarz może usunąć komputer w poczekalni.';
+    for (let i=MAX_PLAYERS-1;i>=0;i--) {
+      if (room.seats[i]?.bot) {
+        room.seats[i]=null;
+        return;
+      }
+    }
+    return 'Brak komputerów w grze.';
+  });
+}
+function startGame() {
+  roomChange(room => {
+    if (room.host !== session.id) return 'Tylko gospodarz może rozpocząć grę.';
+    if (room.started) return 'Gra została już rozpoczęta.';
+    const count = room.seats.filter(Boolean).length;
+    if (count < MIN_PLAYERS || count > MAX_PLAYERS) return 'Rozgrywka wymaga 3–6 graczy.';
+    if (!room.seats.some(seat => seat && !seat.bot)) return 'Do gry musi dołączyć co najmniej jeden gracz.';
+    room.started = true;
+    room.startedAt = Date.now();
+  });
+}
+function backToWaiting() {
+  roomChange(room => {
+    if (room.host !== session.id) return 'Tylko gospodarz może wrócić do poczekalni.';
+    room.started = false;
+    delete room.startedAt;
+  });
+}
 function leaveRoom() {
   if (!session) { showLobby(); return; }
   try {
     const rooms = readRooms();
-    const room = rooms[session.code];
-    if (room && Array.isArray(room.players)) {
+    const room = normalizeRoom(rooms[session.code]);
+    if (room) {
+      const index = playerSeat(room);
+      if (index >= 0) {
+        room.seats[index] = null;
+        room.started = false;
+        delete room.startedAt;
+      }
       room.players = room.players.filter(p => p.id !== session.id);
       if (!room.players.length) delete rooms[session.code];
-      else if (room.host === session.id) room.host = room.players[0].id;
+      else {
+        if (room.host === session.id) room.host = room.players[0].id;
+        if (!room.seats.some(seat => seat && !seat.bot)) room.seats = Array(MAX_PLAYERS).fill(null);
+      }
       writeRooms(rooms);
     }
     persistSession(null);
@@ -173,15 +362,21 @@ function leaveRoom() {
     feedback('roomStatus','Nie udało się opuścić pokoju. Spróbuj ponownie.',true);
   }
 }
-$('roomForm').addEventListener('submit', event => { event.preventDefault(); createRoom(); });
-$('join').addEventListener('click', joinRoom);
+$('roomForm').addEventListener('submit', event => { event.preventDefault(); withRoomLock(createRoom); });
+$('join').addEventListener('click', () => withRoomLock(joinRoom));
 codeInput.addEventListener('input', () => {
   codeInput.value = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,5);
 });
 codeInput.addEventListener('keydown', event => {
-  if (event.key === 'Enter') { event.preventDefault(); joinRoom(); }
+  if (event.key === 'Enter') { event.preventDefault(); withRoomLock(joinRoom); }
 });
-$('leave').addEventListener('click',leaveRoom);
+$('leave').addEventListener('click', () => withRoomLock(leaveRoom));
+$('joinGame').addEventListener('click', () => withRoomLock(() => joinGame()));
+$('leaveGame').addEventListener('click', () => withRoomLock(leaveGame));
+$('addBot').addEventListener('click', () => withRoomLock(addComputer));
+$('removeBot').addEventListener('click', () => withRoomLock(removeComputer));
+$('startGame').addEventListener('click', () => withRoomLock(startGame));
+$('backToWaiting').addEventListener('click', () => withRoomLock(backToWaiting));
 $('copyCode').addEventListener('click',async () => {
   if (!session) return;
   try {

@@ -1,21 +1,36 @@
-KUCHNJA – GRA KARCIANA | v1001
+KUCHNJA – GRA KARCIANA | v1002
 
-PIERWSZA WERSJA DO GITHUB PAGES
-1. Rozpakuj ZIP i wgraj zawartość bezpośrednio do katalogu głównego nowego repozytorium (nie sam ZIP ani zewnętrzny folder). Zachowaj katalogi assets i icons oraz plik .nojekyll.
-2. W ustawieniach repozytorium włącz Pages z gałęzi main i katalogu / (root).
-3. Po opublikowaniu otwórz adres GitHub Pages przypisany do repozytorium. Wszystkie odwołania do plików są względne, więc projekt działa również w podkatalogu.
-4. W Chrome/Edge można zainstalować aplikację przyciskiem, jeśli przeglądarka udostępni instalację, lub z menu przeglądarki. Na iPhone w Safari dodaj stronę do ekranu początkowego. Uruchom stronę co najmniej raz z internetem, aby zapisała zasoby do działania offline.
+AKTUALIZACJA GITHUB PAGES
+1. Rozpakuj ZIP. Zastąp pliki i katalogi w głównym katalogu repozytorium zawartością tego ZIP-a.
+2. Nie wgrywaj pliku ZIP jako jednego pliku; zachowaj katalogi assets i icons oraz plik .nojekyll.
+3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w poczekalni powinna być wersja v1002. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
+4. Projekt zawiera pełną wersję aplikacji, więc można go również opublikować w nowym repozytorium (Pages: main, / root).
 
-TESTOWANIE LOGOWANIA
-1. Wpisz nick i kliknij UTWÓRZ POKÓJ. Pojawi się pięcioznakowy kod.
-2. Na tym samym urządzeniu, w tej samej przeglądarce i tym samym profilu otwórz nową kartę z adresem gry.
-3. Wpisz inny nick i kod pokoju, a następnie DOŁĄCZ DO POKOJU.
-4. W obu kartach pojawi się lista graczy. WYJŚCIE usuwa gracza z pokoju.
-5. Odświeżenie karty powinno przywrócić pokój do chwili opuszczenia go.
+POCZEKALNIA
+- Zaloguj się do pokoju, wpisując nick oraz tworząc pokój lub dołączając za pomocą pięcioznakowego kodu.
+- W poczekalni jest dokładnie sześć fartuchów. Wejście do pokoju nie zajmuje automatycznie miejsca.
+- Kliknij DOŁĄCZ DO GRY lub wybierz dowolny wolny fartuch. Na zajętym fartuchu pojawi się nick.
+- OPUŚĆ MIEJSCE zwalnia fartuch bez wychodzenia z pokoju.
+- DODAJ KOMPUTER i USUŃ KOMPUTER: gospodarz może dodać/usuwać przeciwników komputerowych na potrzeby testów. Najpierw przynajmniej jeden człowiek musi zająć miejsce.
+- Przy 3–6 uczestnikach gospodarz zobaczy przycisk ROZPOCZNIJ GRĘ. Przy 0–2 przycisk jest ukryty.
+- Po kliknięciu startu skład zostaje zablokowany i wyświetla się komunikat Gra rozpoczęta. Ekran rozgrywki i zasady kart nie są jeszcze gotowe.
+- Gospodarz może wrócić do poczekalni w celu kolejnego testu.
+- WYJŚCIE usuwa gracza z pokoju, a obowiązki gospodarza przechodzą na następnego gracza.
 
-WERSJA 1001
-- Oryginalne zatwierdzone tła tytułowe: komputer/telefon poziomo i telefon pionowo.
-- Tworzenie i dołączanie do pokojów, pamięć nicku, lista graczy, kopiowanie kodu, wyjście.
-- PWA, manifest, ikony, pełny ekran w obsługiwanych przeglądarkach, pamięć offline.
-- Tryb lokalny: dane w localStorage, sesja gracza w sessionStorage. To NIE jest konta użytkowników z hasłami ani pokoje internetowe. Gracze na różnych urządzeniach nie zobaczą wspólnych pokojów, dopóki nie podłączymy bazy danych, np. Firebase.
-- Rozgrywka, zasady kart oraz wybór trybu gry będą rozwijane później.
+TEST Z KOMPUTEREM
+1. Utwórz pokój.
+2. Kliknij DOŁĄCZ DO GRY lub fartuch.
+3. Kliknij DODAJ KOMPUTER dwa razy. Po zapełnieniu trzeciego miejsca pojawi się ROZPOCZNIJ GRĘ.
+4. Możesz dołożyć kolejnych komputerowych graczy, maksymalnie do sześciu uczestników.
+
+TEST Z LUDŹMI
+1. Skopiuj kod pokoju i otwórz nową kartę w tej samej przeglądarce i profilu.
+2. Wpisz inny nick, dołącz do pokoju i zajmij wolny fartuch. Lista miejsc synchronizuje się między kartami.
+3. Podobnie może dołączyć do sześciu graczy. Siódmy nie wejdzie do pełnego pokoju.
+4. To nadal tryb lokalny (localStorage + sessionStorage), NIE wspólna gra pomiędzy urządzeniami.
+5. Firebase i właściwa mechanika rozgrywki będą kolejnymi etapami.
+
+PWA
+- Zatwierdzone tła tytułowe i ikony pozostają bez zmian.
+- Instalacja dostępna w Chrome/Edge przy obsłudze PWA; iOS — Safari, Udostępnij, Do ekranu początkowego.
+- Nowa grafika fartucha jest zapisana w cache do działania offline.

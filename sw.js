@@ -1,11 +1,11 @@
-const VERSION = '1001';
+const VERSION = '1002';
 const PREFIX = 'kuchnja:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const ASSETS = [
-  './','./index.html','./style.css?v=1001','./app.js?v=1001',
+  './','./index.html','./style.css?v=1002','./app.js?v=1002',
   './manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png',
   './icons/icon-512.png','./icons/icon-maskable-512.png',
-  './assets/tlo-kuchnja.png','./assets/tlo-kuchnja-pion.png'
+  './assets/tlo-kuchnja.png','./assets/tlo-kuchnja-pion.png','./assets/fartuch.png'
 ];
 self.addEventListener('install',event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
