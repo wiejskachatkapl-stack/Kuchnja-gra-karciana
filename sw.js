@@ -1,9 +1,9 @@
-const VERSION = '1004';
+const VERSION = '1005';
 const PREFIX = 'kuchnja:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const ASSETS = [
-  './','./index.html','./style.css?v=1004','./app.js?v=1004',
-  './game-data.js?v=1004','./game-engine.js?v=1004','./game-ui.js?v=1004',
+  './','./index.html','./style.css?v=1005','./app.js?v=1005',
+  './game-data.js?v=1005','./game-engine.js?v=1005','./game-ui.js?v=1005',
   './manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png',
   './icons/icon-512.png','./icons/icon-maskable-512.png',
   './assets/tlo-kuchnja.png','./assets/tlo-kuchnja-pion.png','./assets/fartuch.png',
@@ -27,7 +27,11 @@ const ASSETS = [
   './assets/specjalne/pomoc.webp',
   './assets/specjalne/promocja.webp',
   './assets/specjalne/przecena.webp',
-  './assets/specjalne/targ.webp'
+  './assets/specjalne/targ.webp',
+  './assets/specjalne/gaz.webp',
+  './assets/specjalne/zabierz.webp',
+  './assets/specjalne/przesolona.webp',
+  './assets/specjalne/neutralizator.webp'
 ];
 self.addEventListener('install',event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -1,11 +1,11 @@
-KUCHNJA – GRA KARCIANA | v1004 – ULEPSZONY STÓŁ I KARTY SPECJALNE
+KUCHNJA – GRA KARCIANA | v1005 – HANDEL PUBLICZNY I SABOTAŻ
 
 AKTUALIZACJA GITHUB PAGES
-1. Rozpakuj ZIP do istniejącego repozytorium v1003, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
+1. Rozpakuj ZIP do istniejącego repozytorium v1004, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
 2. Zachowaj katalogi assets (w tym assets/dania) i icons oraz plik .nojekyll.
-3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1004. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
-4. To paczka różnicowa v1003 → v1004; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1003.
-5. Aby powrócić do v1003, wgraj ponownie poprzedni ZIP. Dane pokojów z poprzedniej wersji są odczytywane, zaś rozpoczęte stare gry wracają do poczekalni.
+3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1005. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
+4. To paczka różnicowa v1004 → v1005; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1004.
+5. Aby powrócić do v1004, wgraj pełny pakiet v1004, nie poprzednią paczkę różnicową. Zmiana modelu stanu gry powoduje powrót trwających gier v1004 do poczekalni.
 
 TEST Z KOMPUTEREM
 1. Wpisz nick i utwórz pokój.
@@ -22,16 +22,17 @@ ZASADY TESTOWE
 - PRZEMIESZAJ TARG: wymień wszystkie odkryte karty za jedną akcję. Jeśli pula jest pusta, ruch nie jest dostępny. Stare karty odkłada się na bok przed dobraniem nowych; wracają do puli odrzutów.
 - Składniki pasujące do przepisu są automatycznie zaznaczane na karcie dania. Pozostałe trafiają do spiżarni. Identyczne produkty tworzą jedną kartę z licznikiem sztuk; wszystkie typy produktów są widoczne w dopasowanej siatce bez poziomego przewijania.
 - Dostawca: oddaj dwa zbędne składniki za jeden wybrany brakujący. Jeśli wszystkie karty danego składnika są u graczy, zamówienie realizuje hurtownia, aby gra nie utknęła.
-- Handel: zaproponuj przeciwnikowi wymianę 1 za 1; może przyjąć lub odrzucić. Tylko jedna oferta na turę. Akceptacja kosztuje jedną akcję. Nieudana lub odwołana oferta nie kosztuje akcji.
-- Karty specjalne: Promocja (dwa składniki z targu), Dostawa ekspresowa (brakujący składnik), Pomoc kucharza (dodatkowa akcja), Nowa dostawa (odśwież targ bez kosztu akcji), Podkradanie (losowy składnik z nieprzypisanej spiżarni), Ochrona spiżarni (automatyczna ochrona przed jednym podkradaniem), Przecena (wymiana 1 za 1 u dostawcy).
+- Handel publiczny: wystaw jeden zbędny składnik i wskaż, czego potrzebujesz. Wystawienie kosztuje jedną akcję; oferowany składnik opuszcza spiżarnię i jest zarezerwowany. Każdy inny aktywny gracz posiadający żądany składnik może przyjąć ofertę, także poza swoją turą. Przyjęcie jest bezpłatne dla kupującego. Pierwszy chętny dokonuje wymiany. Oferta nie zatrzymuje gry. Wygasa z początkiem kolejnej tury wystawiającego; można ją też wycofać wcześniej. W obu przypadkach składnik wraca, ale akcja nie jest zwracana.
+- Karty specjalne: Promocja (dwa składniki z targu), Dostawa ekspresowa (brakujący składnik), Pomoc kucharza (dodatkowa akcja), Nowa dostawa (odśwież targ bez kosztu akcji), Podkradanie (losowy składnik z nieprzypisanej spiżarni), Ochrona spiżarni (automatyczna ochrona przed jednym podkradaniem), Przecena (wymiana 1 za 1 u dostawcy). Nowe karty: Brak gazu (przeciwnik traci dwie pełne tury), Zabierz składnik (zabierz losowy już zebrany składnik z aktywnego przepisu przeciwnika do własnych zasobów), Przesolona potrawa (dodaje wirtualną dodatkową sól i uniemożliwia gotowanie), Neutralizator (usuwa dodatkową sól).
+- Każda nowa karta występuje w 2 egzemplarzach. Neutralizatory są przechowywane u dostawcy, pozostałe karty w talii specjalnej. Neutralizator kosztuje 2 zbędne składniki i 1 akcję, a jego zagranie kosztuje 1 akcję; po użyciu karta wraca do dostawcy. Nie można ponownie przesolić już przesolonego dania ani dołożyć kolejnej blokady gazu przed zakończeniem poprzedniej.
 - Maksymalnie jedna aktywna karta specjalna na turę. Pomoc kucharza i Nowa dostawa nie kosztują akcji; ochrona działa automatycznie.
-- Gdy zbierzesz wszystkie 8 składników, kliknij UGOTUJ DANIE. Gotowanie nie kosztuje akcji. Po pierwszym daniu dostajesz następny przepis i nową kartę specjalną.
+- Gdy zbierzesz wszystkie 8 składników i nie masz nadmiaru soli, kliknij UGOTUJ DANIE. Gotowanie nie kosztuje akcji. Po pierwszym daniu dostajesz następny przepis i nową kartę specjalną.
 - Kto pierwszy ugotuje dwa dania, uruchamia ostatnią rundę: pozostali kucharze, którzy jeszcze nie grali w tej rundzie, kończą swoje tury. Jeśli więcej niż jeden gracz osiągnie dwa dania, jest remis.
 - Gospodarz może przerwać lub zakończyć grę i wrócić do poczekalni. Wyjście uczestnika w trakcie gry resetuje rozgrywkę.
 
 OGRANICZENIA PROTOTYPU
 - Tryb lokalny: localStorage + sessionStorage. Różne karty przeglądarki w tym samym profilu mogą korzystać ze wspólnego pokoju. Nie jest to jeszcze rozgrywka online między urządzeniami.
-- Komputery samodzielnie wybierają dania, dobierają składniki, korzystają z dostawcy i kart specjalnych. Mogą odpowiadać na oferty handlu, ale same ich nie składają.
+- Komputery samodzielnie wybierają dania, dobierają składniki, korzystają z dostawcy i kart specjalnych. Komputery wystawiają publiczne oferty handlu, przyjmują korzystne oferty w swojej turze oraz używają kart sabotażu i Neutralizatora.
 - Nie ma jeszcze limitu czasu na turę, rankingu ani kont Firebase.
 - Ten wariant ma pomóc ocenić, czy mechanika jest ciekawa, zanim zaczniemy ją rozwijać.
 
@@ -41,8 +42,8 @@ PWA
 - Karty dań mają format WebP; obrazy składników są pobierane z tych samych kart, bez mnożenia plików graficznych.
 - Wszystkie zasoby rozgrywki są uwzględnione w cache PWA.
 
-NOWOŚCI v1004
-- Osiem nowych ilustracji WebP: siedem kart specjalnych oraz przycisk przemieszania targu.
-- Kompaktowy układ całej planszy, także w orientacji pionowej i poziomej telefonu.
-- Spiżarnia grupuje identyczne składniki z licznikiem sztuk.
-- Nowa akcja Przemieszaj targ kosztuje jedną akcję; karta Nowa dostawa jest od teraz darmowa.
+NOWOŚCI v1005
+- Publiczne oferty widoczne u wszystkich graczy, bez blokowania tur.
+- Brak gazu, Zabierz składnik, Przesolona potrawa i Neutralizator: po 2 sztuki.
+- Cztery nowe ilustracje WebP, komunikaty o braku gazu i dodatkowej soli na planszy.
+- Neutralizator dostępny u dostawcy za dwa zbędne składniki tylko przy przesolonym daniu.

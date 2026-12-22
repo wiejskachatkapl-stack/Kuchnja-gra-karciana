@@ -80,7 +80,7 @@ const KuchnJAGameUI = (() => {
   }
   function schedule(g){
     clearTimer();
-    if(g.phase==='play'&&!g.pendingTrade&&E.current(g)?.bot){
+    if(g.phase==='play'&&E.current(g)?.bot){
       const seq=g.seq,code=snapshot.code;
       timer=setTimeout(()=>{timer=null;botStep(seq,code);},650);
     }
@@ -94,7 +94,14 @@ const KuchnJAGameUI = (() => {
       const note=p.active?E.recipes[p.active].name:p.options.length?'Wybiera danie':p.points>=2?'Gotowe!':'—';
       n.append(el('div','g-player-dish',note));
       const progress=el('div','g-player-progress');for(let i=0;i<8;i++)progress.append(el('i',i<p.collected.length?'filled':''));
-      n.append(progress,el('div','g-player-small',p.bot?'Komputer':p.id===id?'Ty':'Gracz'));roster.append(n);
+      n.append(progress,el('div','g-player-small',p.bot?'Komputer':p.id===id?'Ty':'Gracz'));
+      if(p.gasTurns>0||p.oversalted){
+        const flags=el('div','g-player-flags');
+        if(p.gasTurns>0)flags.append(el('span','g-flag gas','Brak gazu · '+p.gasTurns+' t. '));
+        if(p.oversalted)flags.append(el('span','g-flag salt','+ Sól'));
+        n.append(flags);
+      }
+      roster.append(n);
     });
   }
   function renderLog(g){
@@ -164,15 +171,16 @@ const KuchnJAGameUI = (() => {
   }
   const opts=items=>items.map(item=>({value:item,label:item}));
   const indexOpts=items=>items.map((item,index)=>({value:index,label:item}));
-  function supplier(p){
-    showForm('Dostawca','Oddaj dwa zbędne składniki i zamów jeden brakujący.',[{key:'want',label:'Zamów składnik',options:opts(E.missing(p))}],{label:'Oddaj 2 składniki',items:p.hand,count:2},(v,indices)=>({type:'supplier',want:v.want,indices}));
+  function supplier(g,p){
+    const options=opts(E.missing(p));
+    if(E.canBuyNeutralizer(g,p))options.push({value:'__neutralizator',label:'Neutralizator (dostępne: '+g.neutralizerStock+')'});
+    showForm('Dostawca','Oddaj dwa zbędne składniki za zamówienie. Przesoloną potrawę uratuje Neutralizator.',[{key:'want',label:'Zamów',options}],{label:'Oddaj 2 składniki',items:p.hand,count:2},(v,indices)=>v.want==='__neutralizator'?{type:'buyNeutralizer',indices}:{type:'supplier',want:v.want,indices});
   }
   function trade(g,p){
-    showForm('Handel','Zaproponuj wymianę jednego składnika za drugi. Przeciwnik może odmówić.',[
-      {key:'target',label:'Przeciwnik',options:g.players.filter(q=>q.id!==p.id).map(q=>({value:q.id,label:q.nick}))},
+    showForm('Handel publiczny','Wystaw składnik dla wszystkich. Pierwszy chętny może przyjąć ofertę. Wystawienie kosztuje jedną akcję. Nie blokuje gry.',[
       {key:'offer',label:'Oddaj',options:indexOpts(p.hand)},
       {key:'want',label:'Chcesz otrzymać',options:opts(E.missing(p))}
-    ],null,v=>({type:'trade',target:v.target,index:Number(v.offer),want:v.want}));
+    ],null,v=>({type:'trade',index:Number(v.offer),want:v.want}));
   }
   function playSpecial(g,p,key){
     const a=E.specials[key];const action={type:'special',special:key};
@@ -182,33 +190,46 @@ const KuchnJAGameUI = (() => {
       showForm(a.name,a.description,selections,null,v=>({...action,want:v.want,index:Number(v.give)}));
     }else if(key==='promocja'){
       showForm(a.name,a.description,[],{label:'Wybierz 2 składniki z targu',items:g.market,count:2},(v,indices)=>({...action,indices}));
-    }else if(key==='kradziez'){
-      showForm(a.name,a.description,[{key:'target',label:'Przeciwnik',options:g.players.filter(q=>q!==p&&q.hand.length).map(q=>({value:q.id,label:q.nick}))}],null,v=>({...action,target:v.target}));
+    }else if(['kradziez','gaz','zabierz','przesolona'].includes(key)){
+      showForm(a.name,a.description,[{key:'target',label:'Przeciwnik',options:E.targets(g,p,key).map(q=>({value:q.id,label:q.nick+(q.active?' ('+q.collected.length+'/8)':'')}))}],null,v=>({...action,target:v.target}));
     }else perform(action);
   }
   function renderTrade(g,p,body){
-    if(!g.pendingTrade)return;
-    const t=g.pendingTrade,from=E.player(g,t.from),to=E.player(g,t.to);
-    const notice=el('div','g-trade-notice');
-    notice.append(el('strong','','Oferta wymiany: '+from.nick+' → '+to.nick),el('p','',t.offer+' za '+t.want));
-    if(p?.id===t.to){
-      notice.append(button('AKCEPTUJ',()=>perform({type:'tradeResponse',accept:true}),'g-btn gold',!p.hand.includes(t.want)),button('ODRZUĆ',()=>perform({type:'tradeResponse',accept:false}),'g-btn'));
-    }else if(p?.id===t.from){
-      notice.append(button('ANULUJ OFERTĘ',()=>perform({type:'cancelTrade'}),'g-btn'));
+    if(!g.offers.length)return;
+    const table=el('section','g-trade-table');
+    table.setAttribute('aria-label','Publiczne oferty handlu');
+    table.style.setProperty('--offers',g.offers.length);table.style.setProperty('--offers-mobile',Math.min(2,g.offers.length));
+    for(const o of g.offers){
+      const from=E.player(g,o.from);
+      const card=el('div','g-trade-card');
+      const info=el('div','g-trade-info');
+      info.append(el('strong','',from.nick+' · oferta'),el('span','g-trade-pair',o.offer+' ↔ '+o.want));
+      card.append(info);
+      if(p?.id===o.from)card.append(button('WYCOFAJ',()=>perform({type:'cancelTrade',offerId:o.id}),'g-btn'));
+      else if(p)card.append(button('ZAMIEŃ',()=>perform({type:'tradeAccept',offerId:o.id}),'g-btn gold',!E.canAcceptOffer(g,p,o)));
+      table.append(card);
     }
-    body.append(notice);
+    body.append(table);
   }
   function renderGame(g,p,body){
     renderTrade(g,p,body);
     const active=E.current(g);
     const myTurn=p?.id===active.id;
-    const canAct=myTurn&&!g.pendingTrade&&g.actions>0&&!E.ready(p);
+    const canAct=myTurn&&g.actions>0&&!E.ready(p);
     const board=el('div','g-board');
     const recipe=el('section','g-recipe-panel');
     if(p?.active){
-      recipe.append(titleBlock('Twoje danie',p.collected.length+'/8'));
+      recipe.append(titleBlock('Twoje danie',p.collected.length+'/8'+(p.oversalted?' + sól':'')));
       recipe.append(recipeFace(p));
-      const cook=button('UGOTUJ DANIE',()=>perform({type:'cook'}),'g-btn finish',!myTurn||!E.ready(p)||!!g.pendingTrade);
+      if(p.oversalted){
+        const warning=el('div','g-salt-warning');
+        const art=el('img');art.src='./assets/specjalne/przesolona.webp';art.alt='';
+        warning.append(art,el('div','','PRZESOLONA! +1 sól. Potrzebny Neutralizator.'));
+        recipe.append(warning);
+      }
+      if(p.gasTurns>0)recipe.append(el('div','g-gas-warning','BRAK GAZU · pomijasz '+p.gasTurns+' tury'));
+
+      const cook=button('UGOTUJ DANIE',()=>perform({type:'cook'}),'g-btn finish',!myTurn||!E.ready(p));
       recipe.append(cook);
       if(p.cooked.length)recipe.append(el('p','g-cooked-note','Ugotowane: '+p.cooked.map(r=>E.recipes[r].name).join(', ')));
     }else{
@@ -226,21 +247,21 @@ const KuchnJAGameUI = (() => {
     market.append(marketGrid);
     const actions=el('div','g-actions');
     actions.append(button('DOBIERZ KARTĘ',()=>perform({type:'draw'}),'g-btn gold',!canAct||!g.deck.length&&!g.discard.length),
-      button('DOSTAWCA · 2 za 1',()=>supplier(p),'g-btn',!canAct||!p||p.hand.length<2),
-      button('HANDEL',()=>trade(g,p),'g-btn',!canAct||!p?.hand.length||g.tradeUsed),
-      button('ZAKOŃCZ TURĘ',()=>perform({type:'end'}),'g-btn end',!myTurn||!!g.pendingTrade||E.ready(p)));
+      button('DOSTAWCA · 2 za 1',()=>supplier(g,p),'g-btn',!canAct||!p||p.hand.length<2||(!E.missing(p).length&&!E.canBuyNeutralizer(g,p))),
+      button('HANDEL',()=>trade(g,p),'g-btn',!canAct||!p?.hand.length||g.tradeUsed||!E.missing(p).length),
+      button('ZAKOŃCZ TURĘ',()=>perform({type:'end'}),'g-btn end',!myTurn||E.ready(p)));
     market.append(actions);
     board.append(recipe,market);
     if(p){
       const pantry=el('section','g-pantry-panel');drawHand(p,pantry);board.append(pantry);
       const spec=el('section','g-special-panel');spec.append(titleBlock('Karty specjalne',String(p.specials.length)));
-      const row=el('div','g-special-row');row.style.setProperty('--special-cols',Math.max(1,p.specials.length));row.dataset.count=String(p.specials.length);
+      const row=el('div','g-special-row');row.style.setProperty('--special-cols',Math.min(2,Math.max(1,p.specials.length)));row.style.setProperty('--special-rows',Math.max(1,Math.ceil(p.specials.length/2)));row.dataset.count=String(p.specials.length);
       p.specials.forEach(key=>{
         const info=E.specials[key];
         const unavailable=key==='ochrona'||!canAct||g.specialUsed||
-          key==='przecena'&&!p.hand.length||key==='promocja'&&g.market.length<2||
+          key==='przecena'&&(!p.hand.length||!E.missing(p).length)||key==='dostawa'&&!E.missing(p).length||key==='promocja'&&g.market.length<2||
           key==='nowa'&&!E.canRefreshMarket(g)||
-          key==='kradziez'&&!g.players.some(q=>q.id!==p.id&&q.hand.length);
+          (['kradziez','gaz','zabierz','przesolona'].includes(key)&&!E.targets(g,p,key).length)||key==='neutralizator'&&!p.oversalted;
         const b=button('',()=>playSpecial(g,p,key),'g-special-btn',unavailable);
         b.dataset.special=key;
         b.title=info.name+' — '+info.description;

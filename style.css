@@ -575,3 +575,45 @@ button.ingredient-card:hover:not(:disabled){filter:brightness(1.09);transform:tr
   .g-board:has(.g-hand[data-density="dense"]) .g-special-btn .g-special-art{max-height:12dvh}
   .g-board .g-hand[data-density="dense"] .ingredient-card .ingredient-art{width:min(100%,max(0px,calc((100cqh - 15px) * 1.297)),80px)}
 }
+
+/* v1005: handel publiczny i stany sabotowanej kuchni */
+.g-trade-table{
+  display:grid;grid-template-columns:repeat(var(--offers,1),minmax(0,1fr));gap:5px;
+  flex:0 0 auto;margin:0 0 5px;
+}
+.g-trade-card{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 7px;border-radius:6px;border:1px solid #bca465;background:#34443a;min-width:0;}
+.g-trade-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.g-trade-info strong{font-size:10px;color:#edce8f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-trade-pair{font-size:11px;font-weight:bold;overflow-wrap:anywhere;line-height:1.05}
+.g-trade-card .g-btn{padding:4px 6px;min-height:25px;font-size:10px;flex-shrink:0}
+.g-player-flags{display:flex;flex-wrap:wrap;gap:2px;margin-top:3px}
+.g-flag{border-radius:3px;padding:2px 3px;font-size:9px;font-weight:900;color:#fff4db;line-height:1.05}
+.g-flag.gas,.g-gas-warning{background:#713e27;border:1px solid #db995e}
+.g-flag.salt,.g-salt-warning{background:#814534;border:1px solid #e6b07f}
+.g-salt-warning,.g-gas-warning{flex:0 0 auto;color:#fff6e2;border-radius:5px;padding:4px;font-size:11px;font-weight:800;line-height:1.1;margin-top:4px}
+.g-salt-warning{display:flex;align-items:center;gap:5px}
+.g-salt-warning img{width:24px;height:24px;border-radius:4px;object-fit:cover}
+.g-board .g-recipe-panel:has(.g-salt-warning) .recipe-face{width:min(100%,max(0px,calc((100cqh - 118px) * 2 / 3)))}
+.g-board .g-special-row{grid-template-rows:repeat(var(--special-rows,1),minmax(0,1fr))}
+.g-board .g-special-row:has(.g-special-btn:nth-child(3)) .g-special-btn .g-special-art{max-height:min(11dvh,100px)}
+.g-board .g-special-row:has(.g-special-btn:nth-child(3)) .g-special-btn .g-special-description{font-size:9px}
+@media (orientation:portrait){
+  .g-trade-table{grid-template-columns:repeat(var(--offers-mobile,1),minmax(0,1fr));gap:3px;margin-bottom:3px}
+  .g-trade-card{padding:2px 3px;gap:3px}
+  .g-trade-info strong{font-size:8px}.g-trade-pair{font-size:9px}
+  .g-trade-card .g-btn{min-height:20px;padding:3px 4px;font-size:8px}
+  .g-flag{font-size:7px;padding:1px 2px}
+  .g-salt-warning,.g-gas-warning{font-size:9px;padding:2px;margin-top:2px}
+  .g-salt-warning img{width:18px;height:18px}
+  .g-board .g-recipe-panel:has(.g-salt-warning) .recipe-face{width:min(100%,max(0px,calc((100cqh - 73px) * 2 / 3)))}
+}
+@media (orientation:landscape) and (max-height:580px){
+  .g-trade-table{gap:3px;margin-bottom:3px}
+  .g-trade-card{padding:3px;gap:2px}
+  .g-trade-info strong{font-size:8px}.g-trade-pair{font-size:9px}
+  .g-trade-card .g-btn{min-height:20px;padding:3px 4px;font-size:8px}
+  .g-flag{font-size:8px;padding:1px 2px}
+  .g-salt-warning,.g-gas-warning{font-size:9px;padding:2px;margin-top:2px}
+  .g-salt-warning img{width:18px;height:18px}
+  .g-board .g-recipe-panel:has(.g-salt-warning) .recipe-face{width:min(100%,max(0px,calc((100cqh - 74px) * 2 / 3)))}
+}
