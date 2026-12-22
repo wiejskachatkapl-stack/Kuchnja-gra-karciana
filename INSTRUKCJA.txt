@@ -1,0 +1,21 @@
+KUCHNJA – GRA KARCIANA | v1001
+
+PIERWSZA WERSJA DO GITHUB PAGES
+1. Rozpakuj ZIP i wgraj zawartość bezpośrednio do katalogu głównego nowego repozytorium (nie sam ZIP ani zewnętrzny folder). Zachowaj katalogi assets i icons oraz plik .nojekyll.
+2. W ustawieniach repozytorium włącz Pages z gałęzi main i katalogu / (root).
+3. Po opublikowaniu otwórz adres GitHub Pages przypisany do repozytorium. Wszystkie odwołania do plików są względne, więc projekt działa również w podkatalogu.
+4. W Chrome/Edge można zainstalować aplikację przyciskiem, jeśli przeglądarka udostępni instalację, lub z menu przeglądarki. Na iPhone w Safari dodaj stronę do ekranu początkowego. Uruchom stronę co najmniej raz z internetem, aby zapisała zasoby do działania offline.
+
+TESTOWANIE LOGOWANIA
+1. Wpisz nick i kliknij UTWÓRZ POKÓJ. Pojawi się pięcioznakowy kod.
+2. Na tym samym urządzeniu, w tej samej przeglądarce i tym samym profilu otwórz nową kartę z adresem gry.
+3. Wpisz inny nick i kod pokoju, a następnie DOŁĄCZ DO POKOJU.
+4. W obu kartach pojawi się lista graczy. WYJŚCIE usuwa gracza z pokoju.
+5. Odświeżenie karty powinno przywrócić pokój do chwili opuszczenia go.
+
+WERSJA 1001
+- Oryginalne zatwierdzone tła tytułowe: komputer/telefon poziomo i telefon pionowo.
+- Tworzenie i dołączanie do pokojów, pamięć nicku, lista graczy, kopiowanie kodu, wyjście.
+- PWA, manifest, ikony, pełny ekran w obsługiwanych przeglądarkach, pamięć offline.
+- Tryb lokalny: dane w localStorage, sesja gracza w sessionStorage. To NIE jest konta użytkowników z hasłami ani pokoje internetowe. Gracze na różnych urządzeniach nie zobaczą wspólnych pokojów, dopóki nie podłączymy bazy danych, np. Firebase.
+- Rozgrywka, zasady kart oraz wybór trybu gry będą rozwijane później.

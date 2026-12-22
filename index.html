@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#142d2a">
+  <meta name="description" content="KuchnJA — kulinarna gra karciana. Utwórz pokój lub dołącz do rozgrywki.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>KuchnJA — Gra karciana</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./style.css?v=1001">
+  <script defer src="./app.js?v=1001"></script>
+</head>
+<body>
+  <picture class="background" aria-hidden="true">
+    <source media="(orientation: portrait)" srcset="./assets/tlo-kuchnja-pion.png">
+    <img src="./assets/tlo-kuchnja.png" alt="" fetchpriority="high">
+  </picture>
+  <main class="screen" id="lobby">
+    <h1 class="sr-only">KuchnJA — Gra karciana</h1>
+    <section class="panel login-panel" aria-labelledby="loginTitle">
+      <div class="panel-header">
+        <h2 id="loginTitle">Rozpocznij grę</h2>
+        <button class="icon-button fullscreen" type="button" aria-label="Pełny ekran" title="Pełny ekran">⛶</button>
+      </div>
+      <form id="roomForm" novalidate>
+        <div class="field nick-field"><label for="nick">Nick gracza</label>
+        <input id="nick" type="text" name="nickname" maxlength="24" autocomplete="nickname" placeholder="Wpisz swój nick" required></div>
+        <button class="button primary create-button" id="create" type="submit">UTWÓRZ POKÓJ <span aria-hidden="true">+</span></button>
+        <div class="separator" aria-hidden="true"><span>lub</span></div>
+        <div class="field code-field"><label for="code">Kod pokoju</label>
+        <input id="code" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Wpisz kod pokoju"></div>
+        <button class="button secondary join-button" id="join" type="button">DOŁĄCZ DO POKOJU <span aria-hidden="true">→</span></button>
+      </form>
+      <button class="install-button" id="install" type="button" hidden>ZAINSTALUJ APLIKACJĘ <span aria-hidden="true">↓</span></button>
+      <p class="feedback" id="loginStatus" role="status" hidden></p>
+      <p class="version">Tryb lokalny · v1001</p>
+    </section>
+  </main>
+  <main class="screen" id="roomScreen" hidden>
+    <section class="panel room-panel" aria-labelledby="roomTitle">
+      <div class="panel-header">
+        <h2 id="roomTitle">Pokój gry</h2>
+        <button class="icon-button fullscreen" type="button" aria-label="Pełny ekran" title="Pełny ekran">⛶</button>
+      </div>
+      <div class="room-meta"><span>Gracz: <strong id="playerNick"></strong></span></div>
+      <button class="room-code" id="copyCode" type="button" title="Kopiuj kod pokoju"><span>KOD POKOJU</span><strong id="roomCode"></strong><small>Kopiuj kod</small></button>
+      <div class="players-heading"><h3>Gracze</h3><span id="playerCount"></span></div>
+      <ul class="players" id="players"></ul>
+      <p class="room-message">Tryb testowy: gracze mogą dołączać w innych kartach tej samej przeglądarki. Rozgrywka pojawi się w kolejnej wersji.</p>
+      <p class="feedback" id="roomStatus" role="status" hidden></p>
+      <button class="button exit" id="leave" type="button">WYJŚCIE <span aria-hidden="true">↪</span></button>
+      <p class="version">KuchnJA · v1001</p>
+    </section>
+  </main>
+</body>
+</html>
