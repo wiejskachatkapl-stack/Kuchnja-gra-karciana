@@ -1,9 +1,9 @@
-const VERSION = '1006';
+const VERSION = '1007';
 const PREFIX = 'kuchnja:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const ASSETS = [
-  './','./index.html','./style.css?v=1006','./app.js?v=1006',
-  './game-data.js?v=1006','./game-engine.js?v=1006','./game-ui.js?v=1006',
+  './','./index.html','./style.css?v=1007','./app.js?v=1007',
+  './game-data.js?v=1007','./game-engine.js?v=1007','./game-ui.js?v=1007',
   './manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png',
   './icons/icon-512.png','./icons/icon-maskable-512.png',
   './assets/tlo-kuchnja.png','./assets/tlo-kuchnja-pion.png','./assets/fartuch.png',
@@ -32,6 +32,8 @@ const ASSETS = [
   './assets/specjalne/zabierz.webp',
   './assets/specjalne/przesolona.webp',
   './assets/specjalne/neutralizator.webp',
+  './assets/specjalne/specjalista.webp',
+  './assets/reklamy/kuchnja.webp',
   './assets/skladniki/biala-kielbasa.webp',
   './assets/skladniki/boczek.webp',
   './assets/skladniki/bulka-tarta.webp',

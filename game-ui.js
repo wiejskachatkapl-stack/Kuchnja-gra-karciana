@@ -2,7 +2,7 @@
 const KuchnJAGameUI = (() => {
   const E=KuchnJAGame;
   const ingredientArt=name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ł/g,'l').replace(/[^a-z0-9]+/g,'-');
-  let timer=null, snapshot=null, viewer=null;
+  let timer=null, snapshot=null, viewer=null, ad=null, adTimer=null;
   const byId=id=>document.getElementById(id);
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   function button(text,callback,cls='g-btn',disabled=false){
@@ -41,7 +41,44 @@ const KuchnJAGameUI = (() => {
   }
   function clearTimer(){if(timer!==null){clearTimeout(timer);timer=null;}}
   function closeModal(){byId('gameModal').hidden=true;byId('modalContent').replaceChildren();}
-  function stop(){clearTimer();snapshot=null;viewer=null;byId('gameScreen').hidden=true;closeModal();}
+  function closeReward(){
+    if(adTimer!==null){clearTimeout(adTimer);adTimer=null;}
+    ad=null;byId('rewardModal').hidden=true;
+  }
+  function updateReward(){
+    if(!ad)return;
+    const remaining=ad.remaining;
+    byId('rewardProgress').style.width=((5-remaining)*20)+'%';
+    byId('rewardStatus').textContent=remaining>0?'Nagroda za '+remaining+' s':'Reklama obejrzana. Możesz odebrać kartę.';
+    byId('rewardClaim').disabled=remaining>0;
+    if(remaining>0)adTimer=setTimeout(()=>{adTimer=null;if(ad){ad.remaining--;updateReward();}},1000);
+  }
+  function startReward(key){
+    const g=snapshot?.game,p=viewer&&g&&E.player(g,viewer.id);
+    if(!g||!E.canReward(g,p,key))return;
+    closeModal();closeReward();
+    ad={key,remaining:5,code:snapshot.code,startedAt:snapshot.startedAt,id:viewer.id};
+    byId('rewardTitle').textContent='Zdobądź kartę: '+E.specials[key].name;
+    byId('rewardDescription').textContent='Obejrzyj reklamę testową i odbierz '+E.specials[key].name+'. Odbiór nie zużywa akcji.';
+    byId('rewardModal').hidden=false;updateReward();
+  }
+  function claimReward(){
+    if(!ad||ad.remaining>0||!session)return;
+    const token=ad;byId('rewardClaim').disabled=true;
+    withRoomLock(()=>{
+      try{
+        const rooms=readRooms(),room=normalizeRoom(rooms[token.code]);
+        if(ad!==token||session?.id!==token.id||session?.code!==token.code||!room?.started||room.startedAt!==token.startedAt){
+          closeReward();return;
+        }
+        const error=E.act(room.game,token.id,{type:'adReward',special:token.key});
+        closeReward();
+        if(error){showRoom(room);say(error,true);return;}
+        writeRooms(rooms);showRoom(room);say('Odebrano kartę: '+E.specials[token.key].name+'.');
+      }catch(e){closeReward();say('Nie udało się odebrać nagrody.',true);console.warn(e);}
+    });
+  }
+  function stop(){clearTimer();snapshot=null;viewer=null;byId('gameScreen').hidden=true;closeModal();closeReward();}
   function say(message,error=false){feedback('gameFeedback',message,error);}
   function perform(a,seq=snapshot?.game?.seq){
     if(!session)return;
@@ -90,9 +127,9 @@ const KuchnJAGameUI = (() => {
       n.append(el('div','g-player-dish',note));
       const progress=el('div','g-player-progress');for(let i=0;i<8;i++)progress.append(el('i',i<p.collected.length?'filled':''));
       n.append(progress,el('div','g-player-small',p.bot?'Komputer':p.id===id?'Ty':'Gracz'));
-      if(p.gasTurns>0||p.oversalted){
+      if(p.gasBlocked||p.oversalted){
         const flags=el('div','g-player-flags');
-        if(p.gasTurns>0)flags.append(el('span','g-flag gas','Brak gazu · '+p.gasTurns+' t. '));
+        if(p.gasBlocked)flags.append(el('span','g-flag gas','Brak gazu'));
         if(p.oversalted)flags.append(el('span','g-flag salt','+ Sól'));
         n.append(flags);
       }
@@ -105,7 +142,7 @@ const KuchnJAGameUI = (() => {
   }
   function drawHand(p,container,showCount=true){
     if(showCount)container.append(titleBlock('Spiżarnia',p.hand.length+' składników'));
-    if(!p.hand.length){container.append(el('p','g-empty','Brak zbędnych składników.'));return;}
+    if(!p.hand.length){container.append(el('p','g-empty','Brak składników w spiżarni.'));return;}
     const grouped=new Map();
     p.hand.forEach(i=>grouped.set(i,(grouped.get(i)||0)+1));
     const hand=el('div','g-hand');
@@ -116,7 +153,7 @@ const KuchnJAGameUI = (() => {
     hand.style.setProperty('--hand-rows',Math.ceil(types/cols));
     hand.style.setProperty('--hand-cols-portrait',portraitCols);
     hand.style.setProperty('--hand-rows-portrait',Math.ceil(types/portraitCols));
-    for(const [name,count] of grouped)hand.append(ingredient(name,null,true,false,count));
+    for(const [name,count] of grouped)hand.append(ingredient(name,null,true,!!p.gasBlocked&&E.missing(p).includes(name),count));
     container.append(hand);
   }
   function renderChoose(g,p,body){
@@ -167,9 +204,9 @@ const KuchnJAGameUI = (() => {
   const opts=items=>items.map(item=>({value:item,label:item}));
   const indexOpts=items=>items.map((item,index)=>({value:index,label:item}));
   function supplier(g,p){
-    const options=opts(E.missing(p));
+    const options=opts(E.missing(p).filter(i=>!p.hand.includes(i)));
     if(E.canBuyNeutralizer(g,p))options.push({value:'__neutralizator',label:'Neutralizator (dostępne: '+g.neutralizerStock+')'});
-    showForm('Dostawca','Oddaj dwa zbędne składniki za zamówienie. Przesoloną potrawę uratuje Neutralizator.',[{key:'want',label:'Zamów',options}],{label:'Oddaj 2 składniki',items:p.hand,count:2},(v,indices)=>v.want==='__neutralizator'?{type:'buyNeutralizer',indices}:{type:'supplier',want:v.want,indices});
+    showForm('Dostawca','Oddaj dwa składniki za zamówienie. Wymiana 2 za 1 jest dostępna tylko raz na dany przepis, także przy zakupie Neutralizatora.',[{key:'want',label:'Zamów',options}],{label:'Oddaj 2 składniki',items:p.hand,count:2},(v,indices)=>v.want==='__neutralizator'?{type:'buyNeutralizer',indices}:{type:'supplier',want:v.want,indices});
   }
   function trade(g,p){
     showForm('Handel publiczny','Wystaw składnik dla wszystkich. Pierwszy chętny może przyjąć ofertę. Wystawienie kosztuje jedną akcję. Nie blokuje gry.',[
@@ -223,7 +260,8 @@ const KuchnJAGameUI = (() => {
         warning.append(art,el('div','','PRZESOLONA! +1 sól. Potrzebny Neutralizator.'));
         recipe.append(warning);
       }
-      if(p.gasTurns>0)recipe.append(el('div','g-gas-warning','BRAK GAZU · pomijasz '+p.gasTurns+' tury'));
+      if(p.gasBlocked)recipe.append(el('div','g-gas-warning','BRAK GAZU · zbierasz do spiżarni. Potrzebny specjalista.'));
+      recipe.dataset.effects=String(Number(!!p.gasBlocked)+Number(!!p.oversalted));
 
       const cook=button('UGOTUJ DANIE',()=>perform({type:'cook'}),'g-btn finish',!myTurn||!E.ready(p));
       recipe.append(cook);
@@ -245,7 +283,7 @@ const KuchnJAGameUI = (() => {
     const drawButton=button('DOBIERZ KARTĘ',()=>perform({type:'draw'}),'g-btn gold',!canAct||!E.canDraw(g));
     drawButton.title='Losowa karta: składnik lub karta specjalna (20% szans, jeśli dostępna).';
     actions.append(drawButton,
-      button('DOSTAWCA · 2 za 1',()=>supplier(g,p),'g-btn',!canAct||!p||p.hand.length<2||(!E.missing(p).length&&!E.canBuyNeutralizer(g,p))),
+      button(p?.supplierUsed?'DOSTAWCA · 0/1':'DOSTAWCA · 2 za 1',()=>supplier(g,p),'g-btn',!canAct||!E.canSupplier(g,p)),
       button('HANDEL',()=>trade(g,p),'g-btn',!canAct||!p?.hand.length||g.tradeUsed||!E.missing(p).length),
       button('ZAKOŃCZ TURĘ',()=>perform({type:'end'}),'g-btn end',!myTurn||E.ready(p)));
     market.append(actions);
@@ -253,6 +291,18 @@ const KuchnJAGameUI = (() => {
     if(p){
       const pantry=el('section','g-pantry-panel');drawHand(p,pantry);board.append(pantry);
       const spec=el('section','g-special-panel');spec.append(titleBlock('Karty specjalne',String(p.specials.length)));
+      if(p.gasBlocked||p.oversalted){
+        const rewards=el('div','g-rewards');
+        for(const [key,needed] of [['specjalista',p.gasBlocked],['neutralizator',p.oversalted]]){
+          if(!needed||p.specials.includes(key))continue;
+          const name=key==='specjalista'?'Specjalista':'Neutralizator';
+          const r=button('▶ '+name,()=>startReward(key),'g-btn g-reward-btn',!E.canReward(g,p,key));
+          r.title=E.canReward(g,p,key)?'Obejrzyj reklamę testową i odbierz kartę '+name+'.':'Karta chwilowo niedostępna.';
+          const icon=el('img');icon.src='./assets/specjalne/'+key+'.webp';icon.alt='';r.prepend(icon);
+          rewards.append(r);
+        }
+        if(rewards.children.length)spec.append(rewards);
+      }
       const row=el('div','g-special-row');
       const grouped=new Map();
       for(const key of p.specials)grouped.set(key,(grouped.get(key)||0)+1);
@@ -267,7 +317,7 @@ const KuchnJAGameUI = (() => {
         const unavailable=key==='ochrona'||!canAct||g.specialUsed||
           key==='przecena'&&(!p.hand.length||!E.missing(p).length)||key==='dostawa'&&!E.missing(p).length||key==='promocja'&&g.market.length<2||
           key==='nowa'&&!E.canShuffleMarket(g,p)||
-          (['kradziez','gaz','zabierz','przesolona'].includes(key)&&!E.targets(g,p,key).length)||key==='neutralizator'&&!p.oversalted;
+          (['kradziez','gaz','zabierz','przesolona'].includes(key)&&!E.targets(g,p,key).length)||key==='neutralizator'&&!p.oversalted||key==='specjalista'&&!p.gasBlocked;
         const b=button('',()=>playSpecial(g,p,key),'g-special-btn',unavailable);
         b.dataset.special=key;
         b.title=info.name+' — '+info.description+(count>1?' (×'+count+')':'');
@@ -297,6 +347,7 @@ const KuchnJAGameUI = (() => {
   function render(room,s){
     snapshot=room;viewer=s;const g=room.game;
     const p=E.player(g,s.id);
+    if(ad&&(ad.code!==room.code||ad.startedAt!==room.startedAt||ad.id!==s.id||!E.canReward(g,p,ad.key)))closeReward();
     byId('gameScreen').hidden=false;byId('gameScreen').dataset.phase=g.phase;byId('gameNick').textContent=s.nick;byId('gameRoomCode').textContent=room.code;
     byId('gameBack').hidden=room.host!==s.id;byId('gameFeedback').hidden=true;closeModal();
     renderRoster(g,s.id);renderLog(g);
@@ -315,8 +366,10 @@ const KuchnJAGameUI = (() => {
   }
   function bind(){
     byId('modalClose').addEventListener('click',closeModal);
+    byId('rewardCancel').addEventListener('click',closeReward);
+    byId('rewardClaim').addEventListener('click',claimReward);
     byId('gameModal').addEventListener('click',event=>{if(event.target===byId('gameModal'))closeModal();});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!byId('gameModal').hidden)closeModal();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(ad)closeReward();else if(!byId('gameModal').hidden)closeModal();}});
     byId('gameBack').addEventListener('click',()=>{
       if(snapshot?.game?.phase!=='finished'&&!confirm('Przerwać rozgrywkę i wrócić do poczekalni?'))return;
       withRoomLock(backToWaiting);

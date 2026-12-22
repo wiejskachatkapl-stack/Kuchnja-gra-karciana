@@ -11,10 +11,11 @@ const KuchnJAGame = (() => {
     kradziez:{name:'Podkradanie',description:'Zabierz losowy składnik ze spiżarni przeciwnika.'},
     ochrona:{name:'Ochrona spiżarni',description:'Automatycznie chroni spiżarnię przed jednym podkradaniem.'},
     przecena:{name:'Przecena',description:'Oddaj jeden zbędny składnik za wybrany brakujący.'},
-    gaz:{name:'Brak gazu',description:'Wybrany gracz traci dwie pełne tury.'},
+    gaz:{name:'Brak gazu',description:'Rywal zbiera tylko do spiżarni aż do odwiedzin specjalisty.'},
     zabierz:{name:'Zabierz składnik',description:'Zabierz losowy już zebrany składnik z przepisu rywala.'},
     przesolona:{name:'Przesolona potrawa',description:'Dodaj rywalowi dodatkową sól. Musi użyć Neutralizatora.'},
-    neutralizator:{name:'Neutralizator',description:'Usuń dodatkową sól ze swojego przepisu.'}
+    neutralizator:{name:'Neutralizator',description:'Usuń dodatkową sól ze swojego przepisu.'},
+    specjalista:{name:'Odwiedziny specjalisty',description:'Przywróć gaz i dołóż zgromadzone składniki do przepisu.'}
   };
   const GOAL=2, MARKET=8, SPECIAL_DRAW_CHANCE=0.20;
   function shuffle(arr) {
@@ -24,7 +25,7 @@ const KuchnJAGame = (() => {
   function player(g,id){return g.players.find(p=>p.id===id);}
   function current(g){return g.players[g.turnIndex];}
   function missing(p){return p.active ? recipes[p.active].ingredients.filter(i=>!p.collected.includes(i)) : [];}
-  function ready(p){return !!p?.active && !p.oversalted && missing(p).length===0;}
+  function ready(p){return !!p?.active && !p.oversalted && !p.gasBlocked && missing(p).length===0;}
   function log(g,message){g.log.unshift(message);g.log=g.log.slice(0,40);}
   function draw(g){if(!g.deck.length && g.discard.length)g.deck=shuffle(g.discard.splice(0));return g.deck.pop()||null;}
   function refill(g){while(g.market.length<MARKET){const item=draw(g);if(!item)break;g.market.push(item);}}
@@ -66,12 +67,15 @@ const KuchnJAGame = (() => {
   }
   function gain(p,item){
     if(!item)return;
-    if(missing(p).includes(item))p.collected.push(item);
+    if(!p.gasBlocked&&missing(p).includes(item))p.collected.push(item);
     else p.hand.push(item);
   }
-  function assign(p,id){
-    p.active=id||null;p.collected=[];p.oversalted=false;
+  function applyPantry(p){
     const hand=p.hand.splice(0);hand.forEach(i=>gain(p,i));
+  }
+  function assign(p,id){
+    p.active=id||null;p.collected=[];p.oversalted=false;p.supplierUsed=false;
+    applyPantry(p);
   }
   function releaseOffers(g,id,reason){
     const removed=g.offers.filter(o=>o.from===id);
@@ -88,19 +92,14 @@ const KuchnJAGame = (() => {
   }
   function nextTurn(g){
     if(g.phase!=='play')return;
-    // Pomijamy pełne tury, także przy przejściu między rundami;
-    // blokada nie zabiera akcji innym graczom.
-    while(true){
-      if(g.turnIndex===g.players.length-1 && g.endAfterRound){finishGame(g);return;}
-      g.turnIndex=(g.turnIndex+1)%g.players.length;
-      if(g.turnIndex===0)g.round++;
-      g.turnNumber++;
-      const p=current(g);
-      releaseOffers(g,p.id,'wygasła oferta');
-      if(p.gasTurns>0){p.gasTurns--;log(g,p.nick+' traci turę — brak gazu. Pozostałe pominięcia: '+p.gasTurns+'.');continue;}
-      g.actions=2;g.specialUsed=false;g.tradeUsed=false;
-      log(g,'Tura: '+p.nick);return;
-    }
+    if(g.turnIndex===g.players.length-1 && g.endAfterRound){finishGame(g);return;}
+    g.turnIndex=(g.turnIndex+1)%g.players.length;
+    if(g.turnIndex===0)g.round++;
+    g.turnNumber++;
+    const p=current(g);
+    releaseOffers(g,p.id,'wygasła oferta');
+    g.actions=2;g.specialUsed=false;g.tradeUsed=false;
+    log(g,'Tura: '+p.nick);
   }
   function consume(g,p,cost=1){
     g.actions-=cost;
@@ -118,7 +117,7 @@ const KuchnJAGame = (() => {
   }
   function newGame(seats){
     if(seats.length<3||seats.length>6)throw Error('Gra wymaga 3–6 uczestników.');
-    const g={version:3,seq:0,phase:'choose',players:shuffle(seats.map(s=>({id:s.id,nick:s.nick,bot:s.bot===true,hand:[],collected:[],active:null,options:[],points:0,cooked:[],specials:[],gasTurns:0,oversalted:false,marketShuffleUsed:false}))),deck:shuffle(Object.entries(frequency).flatMap(([name,n])=>Array(Math.max(2,n)).fill(name))),discard:[],market:[],dishDeck:shuffle(KUCHNJA_RECIPES.map(r=>r.id)),specialDeck:shuffle(Object.keys(specials).filter(k=>k!=='neutralizator').flatMap(k=>[k,k])),specialDiscard:[],turnIndex:0,round:0,turnNumber:0,actions:0,specialUsed:false,tradeUsed:false,offers:[],neutralizerStock:2,endAfterRound:false,winners:[],log:[]};
+    const g={version:4,seq:0,phase:'choose',players:shuffle(seats.map(s=>({id:s.id,nick:s.nick,bot:s.bot===true,hand:[],collected:[],active:null,options:[],points:0,cooked:[],specials:[],gasBlocked:false,oversalted:false,marketShuffleUsed:false,supplierUsed:false}))),deck:shuffle(Object.entries(frequency).flatMap(([name,n])=>Array(Math.max(2,n)).fill(name))),discard:[],market:[],dishDeck:shuffle(KUCHNJA_RECIPES.map(r=>r.id)),specialDeck:shuffle(Object.keys(specials).filter(k=>!['neutralizator','specjalista'].includes(k)).flatMap(k=>[k,k])),specialDiscard:[],turnIndex:0,round:0,turnNumber:0,actions:0,specialUsed:false,tradeUsed:false,offers:[],neutralizerStock:2,endAfterRound:false,winners:[],log:[]};
     for(const p of g.players){
       for(let i=0;i<5;i++){const item=draw(g);if(item)p.hand.push(item);}
       p.options=[g.dishDeck.pop(),g.dishDeck.pop()];
@@ -152,7 +151,7 @@ const KuchnJAGame = (() => {
     return name;
   }
   function cook(g,p){
-    if(!ready(p))return p.oversalted?'Potrawa jest przesolona. Użyj Neutralizatora.':'Brakuje składników.';
+    if(!ready(p))return p.gasBlocked?'Brak gazu. Potrzebne odwiedziny specjalisty.':p.oversalted?'Potrawa jest przesolona. Użyj Neutralizatora.':'Brakuje składników.';
     releaseOffers(g,p.id,'oferta wycofana po gotowaniu');
     const id=p.active;p.cooked.push(id);p.points++;
     g.discard.push(...p.collected);p.collected=[];p.active=null;
@@ -171,7 +170,7 @@ const KuchnJAGame = (() => {
     return null;
   }
   function canAcceptOffer(g,p,o){
-    return !!p&&!!o&&p.id!==o.from&&p.points<GOAL&&p.gasTurns===0&&p.hand.includes(o.want)&&!!p.active;
+    return !!p&&!!o&&p.id!==o.from&&p.points<GOAL&&p.hand.includes(o.want)&&!!p.active;
   }
   function resolveTrade(g,p,a){
     const idx=g.offers.findIndex(o=>o.id===a.offerId),o=g.offers[idx];
@@ -189,12 +188,28 @@ const KuchnJAGame = (() => {
     return null;
   }
   function canBuyNeutralizer(g,p){
-    return !!p&&p.oversalted&&!p.specials.includes('neutralizator')&&p.hand.length>=2&&g.neutralizerStock>0;
+    return !!p&&!p.supplierUsed&&p.oversalted&&!p.specials.includes('neutralizator')&&p.hand.length>=2&&g.neutralizerStock>0;
+  }
+  function canSupplier(g,p){
+    return !!p&&!p.supplierUsed&&p.hand.length>=2&&(missing(p).some(i=>!p.hand.includes(i))||canBuyNeutralizer(g,p));
+  }
+  function canReward(g,p,key){
+    if(g.phase!=='play'||!p?.active||p.points>=GOAL||p.specials.includes(key))return false;
+    if(key==='neutralizator')return p.oversalted&&g.neutralizerStock>0;
+    if(key==='specjalista')return p.gasBlocked;
+    return false;
+  }
+  function grantReward(g,p,key){
+    if(!canReward(g,p,key))return 'Karta nagrody nie jest teraz dostępna.';
+    if(key==='neutralizator')g.neutralizerStock--;
+    p.specials.push(key);
+    log(g,p.nick+' otrzymał(a) kartę '+specials[key].name+' za reklamę testową.');
+    return null;
   }
   function targets(g,p,key){
     return g.players.filter(q=>q.id!==p.id&&q.active&&(
       key==='kradziez'?q.hand.length>0:
-      key==='gaz'?q.gasTurns===0:
+      key==='gaz'?!q.gasBlocked:
       key==='zabierz'?q.collected.length>0:
       key==='przesolona'?!q.oversalted:false
     ));
@@ -226,12 +241,17 @@ const KuchnJAGame = (() => {
     }else if(type==='gaz'||type==='zabierz'||type==='przesolona'){
       const victim=targets(g,p,type).find(q=>q.id===a.target);
       if(!victim)return 'Nie można zagrać tej karty na wybranego gracza.';
-      if(type==='gaz'){victim.gasTurns=2;log(g,victim.nick+' nie ma gazu — traci 2 tury.');}
+      if(type==='gaz'){victim.gasBlocked=true;log(g,victim.nick+' nie ma gazu — składniki trafiają do spiżarni aż do naprawy.');}
       if(type==='zabierz'){
         const i=Math.floor(Math.random()*victim.collected.length),item=victim.collected.splice(i,1)[0];
         gain(p,item);log(g,p.nick+' zabrał(a) '+item+' z przepisu '+victim.nick+'.');
       }
       if(type==='przesolona'){victim.oversalted=true;log(g,victim.nick+' ma dodatkową sól w przepisie. Potrzebny Neutralizator.');}
+    }else if(type==='specjalista'){
+      if(!p.gasBlocked)return 'Gaz działa prawidłowo.';
+      p.gasBlocked=false;
+      applyPantry(p);
+      log(g,p.nick+' ma znów gaz. Zebrane składniki pasujące do przepisu zostały dołożone.');
     }else if(type==='neutralizator'){
       if(!p.oversalted)return 'Twoje danie nie jest przesolone.';
       p.oversalted=false;g.neutralizerStock++;
@@ -241,7 +261,7 @@ const KuchnJAGame = (() => {
       const removed=removeHand(p,[a.index]);if(!removed)return 'Wybierz składnik do oddania.';
       g.discard.push(...removed);gain(p,requested(g,a.want));
     }else return 'Nieznana karta specjalna.';
-    p.specials.splice(index,1);if(type!=='neutralizator')g.specialDiscard.push(type);g.specialUsed=true;log(g,p.nick+' zagrał(a) '+specials[type].name+'.');
+    p.specials.splice(index,1);if(type!=='neutralizator'&&type!=='specjalista')g.specialDiscard.push(type);g.specialUsed=true;log(g,p.nick+' zagrał(a) '+specials[type].name+'.');
     if(type!=='pomoc'&&type!=='nowa')consume(g,p);
     return null;
   }
@@ -254,8 +274,10 @@ const KuchnJAGame = (() => {
     if(a.type==='tradeAccept'||a.type==='cancelTrade'){
       const e=resolveTrade(g,p,a);if(!e)g.seq++;return e;
     }
+    if(a.type==='adReward'){
+      const e=grantReward(g,p,a.special);if(!e)g.seq++;return e;
+    }
     if(current(g).id!==id)return 'Teraz gra inny kucharz.';
-    if(p.gasTurns>0)return 'Brak gazu — tracisz turę.';
     let error = null;
     if(a.type==='cook')error=cook(g,p);
     else if(a.type==='end'){
@@ -277,17 +299,18 @@ const KuchnJAGame = (() => {
       if(!blindDraw(g,p))return 'Talia jest pusta.';
       consume(g,p);
     }else if(a.type==='supplier'){
-      if(!missing(p).includes(a.want))return 'Wybierz brakujący składnik.';
+      if(p.supplierUsed)return 'Dostawca 2 za 1 został już wykorzystany w tym przepisie.';
+      if(!missing(p).includes(a.want)||p.hand.includes(a.want))return 'Wybierz składnik, którego nie masz.';
       if(!Array.isArray(a.indices)||a.indices.length!==2)return 'Wybierz dokładnie dwa składniki.';
       const items=removeHand(p,a.indices);
       if(!items)return 'Nieprawidłowe składniki do wymiany.';
-      g.discard.push(...items);gain(p,requested(g,a.want));log(g,p.nick+' zamówił(a) '+a.want+' u dostawcy.');consume(g,p);
+      p.supplierUsed=true;g.discard.push(...items);gain(p,requested(g,a.want));log(g,p.nick+' zamówił(a) '+a.want+' u dostawcy.');consume(g,p);
     }else if(a.type==='buyNeutralizer'){
       if(!canBuyNeutralizer(g,p))return 'Neutralizator jest niedostępny lub brakuje dwóch zbędnych składników.';
       if(!Array.isArray(a.indices)||a.indices.length!==2)return 'Wybierz dokładnie dwa składniki.';
       const items=removeHand(p,a.indices);
       if(!items)return 'Nieprawidłowe składniki do wymiany.';
-      g.discard.push(...items);g.neutralizerStock--;p.specials.push('neutralizator');
+      p.supplierUsed=true;g.discard.push(...items);g.neutralizerStock--;p.specials.push('neutralizator');
       log(g,p.nick+' kupił(a) Neutralizator za dwa składniki.');consume(g,p);
     }else if(a.type==='trade'){
       if(g.tradeUsed||g.offers.some(o=>o.from===p.id))return 'Możesz wystawić tylko jedną ofertę na turę.';
@@ -306,13 +329,18 @@ const KuchnJAGame = (() => {
     const p=current(g);if(!p.bot)return null;
     if(ready(p))return {type:'cook'};
     if(g.actions<=0)return {type:'end'};
-    const offer=g.offers.find(o=>canAcceptOffer(g,p,o)&&missing(p).includes(o.offer));
-    if(offer)return {type:'tradeAccept',offerId:offer.id};
+    if(p.gasBlocked){
+      if(!g.specialUsed&&p.specials.includes('specjalista'))return {type:'special',special:'specjalista'};
+      if(canReward(g,p,'specjalista'))return {type:'adReward',special:'specjalista'};
+    }
     if(p.oversalted){
       if(!g.specialUsed&&p.specials.includes('neutralizator'))return {type:'special',special:'neutralizator'};
+      if(canReward(g,p,'neutralizator'))return {type:'adReward',special:'neutralizator'};
       if(canBuyNeutralizer(g,p))return {type:'buyNeutralizer',indices:[0,1]};
     }
-    const needs=missing(p);
+    const offer=g.offers.find(o=>canAcceptOffer(g,p,o)&&missing(p).includes(o.offer)&&!p.hand.includes(o.offer));
+    if(offer)return {type:'tradeAccept',offerId:offer.id};
+    const needs=missing(p).filter(i=>!p.hand.includes(i));
     const target=[...needs].sort((a,b)=>frequency[a]-frequency[b])[0];
     const good=g.market.map((item,i)=>needs.includes(item)?i:-1).filter(i=>i>=0);
     if(!g.specialUsed){
@@ -332,14 +360,14 @@ const KuchnJAGame = (() => {
     }
     if(good.length)return {type:'market',index:good.sort((a,b)=>frequency[g.market[a]]-frequency[g.market[b]])[0]};
     if(!g.tradeUsed&&p.hand.length&&target&&g.actions>1&&!p.oversalted){
-      const idx=p.hand.findIndex(item=>g.players.some(q=>q!==p&&q.active&&q.gasTurns===0&&q.hand.includes(target)&&missing(q).includes(item)));
+      const idx=p.hand.findIndex(item=>g.players.some(q=>q!==p&&q.active&&q.hand.includes(target)&&missing(q).includes(item)));
       if(idx>=0)return {type:'trade',index:idx,want:target};
     }
-    if(p.hand.length>=2&&target)return {type:'supplier',indices:[0,1],want:target};
+    if(!p.supplierUsed&&p.hand.length>=2&&target)return {type:'supplier',indices:[0,1],want:target};
     if(g.actions===2&&g.market.length>=4&&canShuffleMarket(g,p)&&Math.random()<0.3)return {type:'shuffleMarket'};
     if(canDraw(g))return {type:'draw'};
     if(g.market.length)return {type:'market',index:0};
     return {type:'end'};
   }
-  return {recipes,frequency,specials,GOAL,newGame,act,current,player,missing,ready,botAction,canRefreshMarket,canShuffleMarket,canDraw,canAcceptOffer,canBuyNeutralizer,targets};
+  return {recipes,frequency,specials,GOAL,newGame,act,current,player,missing,ready,botAction,canRefreshMarket,canShuffleMarket,canDraw,canAcceptOffer,canBuyNeutralizer,canSupplier,canReward,targets};
 })();
