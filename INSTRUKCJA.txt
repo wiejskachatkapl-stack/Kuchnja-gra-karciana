@@ -1,11 +1,11 @@
-KUCHNJA – GRA KARCIANA | v1003 – PIERWSZY GRYWALNY PROTOTYP
+KUCHNJA – GRA KARCIANA | v1004 – ULEPSZONY STÓŁ I KARTY SPECJALNE
 
 AKTUALIZACJA GITHUB PAGES
-1. Rozpakuj ZIP. Zastąp pliki i katalogi w głównym katalogu repozytorium zawartością tego ZIP-a.
+1. Rozpakuj ZIP do istniejącego repozytorium v1003, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
 2. Zachowaj katalogi assets (w tym assets/dania) i icons oraz plik .nojekyll.
-3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1003. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
-4. To kompletny pakiet, który można również opublikować w nowym repozytorium (Pages: main, / root).
-5. Aby powrócić do v1002, wgraj ponownie poprzedni ZIP. Dane pokojów z poprzedniej wersji są odczytywane, zaś rozpoczęte stare gry wracają do poczekalni.
+3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1004. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
+4. To paczka różnicowa v1003 → v1004; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1003.
+5. Aby powrócić do v1003, wgraj ponownie poprzedni ZIP. Dane pokojów z poprzedniej wersji są odczytywane, zaś rozpoczęte stare gry wracają do poczekalni.
 
 TEST Z KOMPUTEREM
 1. Wpisz nick i utwórz pokój.
@@ -18,12 +18,13 @@ ZASADY TESTOWE
 - 12 dań kuchni polskiej; każde wymaga 8 różnych składników. Dostępnych jest 38 rodzajów składników.
 - Na start 5 własnych składników i jedna karta specjalna. Każdy wybiera jedno z dwóch losowych dań; komputery wybierają samodzielnie.
 - Kolejność tur jest losowana. Na targu jest do ośmiu odkrytych składników.
-- W swojej turze wykonujesz dwie akcje: weź składnik z targu, dobierz losową kartę, wymień składniki lub zagraj kartę specjalną. Możesz też zakończyć turę wcześniej.
-- Składniki pasujące do przepisu są automatycznie zaznaczane na karcie dania. Pozostałe trafiają do spiżarni.
+- W swojej turze wykonujesz dwie akcje: weź składnik z targu, dobierz losową kartę, wymień składniki, przemieść towary na targu lub zagraj kartę specjalną. Możesz też zakończyć turę wcześniej.
+- PRZEMIESZAJ TARG: wymień wszystkie odkryte karty za jedną akcję. Jeśli pula jest pusta, ruch nie jest dostępny. Stare karty odkłada się na bok przed dobraniem nowych; wracają do puli odrzutów.
+- Składniki pasujące do przepisu są automatycznie zaznaczane na karcie dania. Pozostałe trafiają do spiżarni. Identyczne produkty tworzą jedną kartę z licznikiem sztuk; wszystkie typy produktów są widoczne w dopasowanej siatce bez poziomego przewijania.
 - Dostawca: oddaj dwa zbędne składniki za jeden wybrany brakujący. Jeśli wszystkie karty danego składnika są u graczy, zamówienie realizuje hurtownia, aby gra nie utknęła.
 - Handel: zaproponuj przeciwnikowi wymianę 1 za 1; może przyjąć lub odrzucić. Tylko jedna oferta na turę. Akceptacja kosztuje jedną akcję. Nieudana lub odwołana oferta nie kosztuje akcji.
-- Karty specjalne: Promocja (dwa składniki z targu), Dostawa ekspresowa (brakujący składnik), Pomoc kucharza (dodatkowa akcja), Nowa dostawa (odśwież targ), Podkradanie (losowy składnik z nieprzypisanej spiżarni), Ochrona spiżarni (automatyczna ochrona przed jednym podkradaniem), Przecena (wymiana 1 za 1 u dostawcy).
-- Maksymalnie jedna aktywna karta specjalna na turę. Pomoc kucharza nie kosztuje akcji; ochrona działa automatycznie.
+- Karty specjalne: Promocja (dwa składniki z targu), Dostawa ekspresowa (brakujący składnik), Pomoc kucharza (dodatkowa akcja), Nowa dostawa (odśwież targ bez kosztu akcji), Podkradanie (losowy składnik z nieprzypisanej spiżarni), Ochrona spiżarni (automatyczna ochrona przed jednym podkradaniem), Przecena (wymiana 1 za 1 u dostawcy).
+- Maksymalnie jedna aktywna karta specjalna na turę. Pomoc kucharza i Nowa dostawa nie kosztują akcji; ochrona działa automatycznie.
 - Gdy zbierzesz wszystkie 8 składników, kliknij UGOTUJ DANIE. Gotowanie nie kosztuje akcji. Po pierwszym daniu dostajesz następny przepis i nową kartę specjalną.
 - Kto pierwszy ugotuje dwa dania, uruchamia ostatnią rundę: pozostali kucharze, którzy jeszcze nie grali w tej rundzie, kończą swoje tury. Jeśli więcej niż jeden gracz osiągnie dwa dania, jest remis.
 - Gospodarz może przerwać lub zakończyć grę i wrócić do poczekalni. Wyjście uczestnika w trakcie gry resetuje rozgrywkę.
@@ -39,3 +40,9 @@ PWA
 - Instalacja dostępna w Chrome/Edge przy obsłudze PWA; iOS — Safari, Udostępnij, Do ekranu początkowego.
 - Karty dań mają format WebP; obrazy składników są pobierane z tych samych kart, bez mnożenia plików graficznych.
 - Wszystkie zasoby rozgrywki są uwzględnione w cache PWA.
+
+NOWOŚCI v1004
+- Osiem nowych ilustracji WebP: siedem kart specjalnych oraz przycisk przemieszania targu.
+- Kompaktowy układ całej planszy, także w orientacji pionowej i poziomej telefonu.
+- Spiżarnia grupuje identyczne składniki z licznikiem sztuk.
+- Nowa akcja Przemieszaj targ kosztuje jedną akcję; karta Nowa dostawa jest od teraz darmowa.

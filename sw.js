@@ -1,9 +1,9 @@
-const VERSION = '1003';
+const VERSION = '1004';
 const PREFIX = 'kuchnja:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const ASSETS = [
-  './','./index.html','./style.css?v=1003','./app.js?v=1003',
-  './game-data.js?v=1003','./game-engine.js?v=1003','./game-ui.js?v=1003',
+  './','./index.html','./style.css?v=1004','./app.js?v=1004',
+  './game-data.js?v=1004','./game-engine.js?v=1004','./game-ui.js?v=1004',
   './manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png',
   './icons/icon-512.png','./icons/icon-maskable-512.png',
   './assets/tlo-kuchnja.png','./assets/tlo-kuchnja-pion.png','./assets/fartuch.png',
@@ -19,7 +19,15 @@ const ASSETS = [
   './assets/dania/10-kopytka-z-boczkiem.webp',
   './assets/dania/11-nalesniki-z-serem.webp',
   './assets/dania/12-kapusniak.webp',
-  './assets/dania/karty-dan.json'
+  './assets/dania/karty-dan.json',
+  './assets/specjalne/dostawa.webp',
+  './assets/specjalne/kradziez.webp',
+  './assets/specjalne/nowa.webp',
+  './assets/specjalne/ochrona.webp',
+  './assets/specjalne/pomoc.webp',
+  './assets/specjalne/promocja.webp',
+  './assets/specjalne/przecena.webp',
+  './assets/specjalne/targ.webp'
 ];
 self.addEventListener('install',event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

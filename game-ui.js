@@ -12,7 +12,7 @@ const KuchnJAGameUI = (() => {
   function cardImage(id,small=false){
     const img=el('img',small?'recipe-thumb':'recipe-img');img.src='./assets/dania/'+E.recipes[id].image;img.alt=E.recipes[id].name;img.draggable=false;return img;
   }
-  function ingredient(name,callback,enabled=true,needed=false){
+  function ingredient(name,callback,enabled=true,needed=false,count=1){
     const n=el(callback?'button':'div','ingredient-card'+(needed?' needed':''));
     if(callback){n.type='button';n.disabled=!enabled;n.addEventListener('click',callback);}
     const art=el('div','ingredient-art');
@@ -24,7 +24,10 @@ const KuchnJAGameUI = (() => {
       art.append(im);
     }
     const label=el('span','ingredient-name',name);
-    n.append(art,label);n.title=name;
+    n.append(art,label);
+    if(count>1)n.append(el('span','ingredient-count','×'+count));
+    n.title=name+(count>1?' ×'+count:'');
+    n.setAttribute('aria-label',n.title);
     return n;
   }
   function recipeFace(p){
@@ -83,7 +86,7 @@ const KuchnJAGameUI = (() => {
     }
   }
   function renderRoster(g,id){
-    const roster=byId('gameRoster');roster.replaceChildren();
+    const roster=byId('gameRoster');roster.replaceChildren();roster.style.setProperty('--player-count',g.players.length);
     g.players.forEach(p=>{
       const n=el('div','g-player'+(p.id===id?' self':'')+(g.phase==='play'&&E.current(g).id===p.id?' active':''));
       const label=el('div','g-player-line');label.append(el('strong','g-player-name',p.nick),el('span','g-player-score',p.points+'/2'));
@@ -96,12 +99,23 @@ const KuchnJAGameUI = (() => {
   }
   function renderLog(g){
     const panel=byId('gameLog');panel.replaceChildren();
-    g.log.slice(0,6).forEach(message=>panel.append(el('div','g-log-entry',message)));
+    g.log.slice(0,6).forEach(message=>{const entry=el('div','g-log-entry',message);entry.title=message;panel.append(entry);});
   }
   function drawHand(p,container,showCount=true){
     if(showCount)container.append(titleBlock('Spiżarnia',p.hand.length+' składników'));
     if(!p.hand.length){container.append(el('p','g-empty','Brak zbędnych składników.'));return;}
-    const hand=el('div','g-hand');p.hand.forEach(i=>hand.append(ingredient(i)));container.append(hand);
+    const grouped=new Map();
+    p.hand.forEach(i=>grouped.set(i,(grouped.get(i)||0)+1));
+    const hand=el('div','g-hand');
+    const types=grouped.size;
+    hand.dataset.density=types>24?'dense':types>12?'medium':'normal';
+    const cols=Math.min(8,types),portraitCols=Math.min(types,types>18?7:types>10?6:5);
+    hand.style.setProperty('--hand-cols',cols);
+    hand.style.setProperty('--hand-rows',Math.ceil(types/cols));
+    hand.style.setProperty('--hand-cols-portrait',portraitCols);
+    hand.style.setProperty('--hand-rows-portrait',Math.ceil(types/portraitCols));
+    for(const [name,count] of grouped)hand.append(ingredient(name,null,true,false,count));
+    container.append(hand);
   }
   function renderChoose(g,p,body){
     const box=el('section','g-choice');
@@ -201,8 +215,12 @@ const KuchnJAGameUI = (() => {
       recipe.append(titleBlock(p?'Twoje danie':'Obserwator'));
       recipe.append(el('p','g-note',p?'Ukończyłeś(-aś) swoje zamówienia.':'Obserwujesz rozgrywkę.'));
     }
-    const right=el('div','g-workspace');
-    const market=el('section','g-market-panel');market.append(titleBlock('Targ',g.market.length+' odkrytych kart'));
+    const market=el('section','g-market-panel');const marketHeader=titleBlock('Targ',g.market.length+' kart');
+    const shuffle=button('⟳ PRZEMIESZAJ · 1 akcja',()=>perform({type:'shuffleMarket'}),'g-btn g-shuffle',!canAct||!E.canRefreshMarket(g));
+    shuffle.title='Wymień wszystkie odkryte karty. Koszt: 1 akcja.';
+    const shuffleArt=el('img','g-shuffle-art');shuffleArt.src='./assets/specjalne/targ.webp';shuffleArt.alt='';shuffleArt.draggable=false;
+    shuffle.prepend(shuffleArt);
+    marketHeader.append(shuffle);market.append(marketHeader);
     const marketGrid=el('div','g-market-grid');
     g.market.forEach((i,index)=>marketGrid.append(ingredient(i,()=>perform({type:'market',index}),canAct,p&&E.missing(p).includes(i))));
     market.append(marketGrid);
@@ -212,23 +230,32 @@ const KuchnJAGameUI = (() => {
       button('HANDEL',()=>trade(g,p),'g-btn',!canAct||!p?.hand.length||g.tradeUsed),
       button('ZAKOŃCZ TURĘ',()=>perform({type:'end'}),'g-btn end',!myTurn||!!g.pendingTrade||E.ready(p)));
     market.append(actions);
-    right.append(market);
+    board.append(recipe,market);
     if(p){
-      const pantry=el('section','g-pantry-panel');drawHand(p,pantry);right.append(pantry);
+      const pantry=el('section','g-pantry-panel');drawHand(p,pantry);board.append(pantry);
       const spec=el('section','g-special-panel');spec.append(titleBlock('Karty specjalne',String(p.specials.length)));
-      const row=el('div','g-special-row');
+      const row=el('div','g-special-row');row.style.setProperty('--special-cols',Math.max(1,p.specials.length));row.dataset.count=String(p.specials.length);
       p.specials.forEach(key=>{
         const info=E.specials[key];
         const unavailable=key==='ochrona'||!canAct||g.specialUsed||
           key==='przecena'&&!p.hand.length||key==='promocja'&&g.market.length<2||
+          key==='nowa'&&!E.canRefreshMarket(g)||
           key==='kradziez'&&!g.players.some(q=>q.id!==p.id&&q.hand.length);
-        const b=button(info.name,()=>playSpecial(g,p,key),'g-special-btn',unavailable);
-        b.title=info.description;b.append(el('small','',info.description));row.append(b);
+        const b=button('',()=>playSpecial(g,p,key),'g-special-btn',unavailable);
+        b.dataset.special=key;
+        b.title=info.name+' — '+info.description;
+        b.setAttribute('aria-label',b.title);
+        const art=el('img','g-special-art');
+        art.src='./assets/specjalne/'+key+'.webp';art.alt='';art.draggable=false;
+        const name=el('strong','g-special-name',info.name);
+        const detail=el('small','g-special-description',info.description);
+        b.append(art,name,detail);
+        row.append(b);
       });
       if(!p.specials.length)row.append(el('p','g-empty','Brak kart specjalnych.'));
-      spec.append(row);right.append(spec);
+      spec.append(row);board.append(spec);
     }
-    board.append(recipe,right);body.append(board);
+    body.append(board);
   }
   function renderFinished(g,body){
     const n=el('section','g-result');n.append(el('h2','','KONIEC GRY'));
@@ -242,7 +269,7 @@ const KuchnJAGameUI = (() => {
   function render(room,s){
     snapshot=room;viewer=s;const g=room.game;
     const p=E.player(g,s.id);
-    byId('gameScreen').hidden=false;byId('gameNick').textContent=s.nick;byId('gameRoomCode').textContent=room.code;
+    byId('gameScreen').hidden=false;byId('gameScreen').dataset.phase=g.phase;byId('gameNick').textContent=s.nick;byId('gameRoomCode').textContent=room.code;
     byId('gameBack').hidden=room.host!==s.id;byId('gameFeedback').hidden=true;closeModal();
     renderRoster(g,s.id);renderLog(g);
     const turn=byId('gameTurn');turn.replaceChildren();

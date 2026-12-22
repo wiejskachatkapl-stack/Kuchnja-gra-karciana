@@ -7,7 +7,7 @@ const KuchnJAGame = (() => {
     promocja:{name:'Promocja',description:'Weź dwa wybrane składniki z targu.'},
     dostawa:{name:'Dostawa ekspresowa',description:'Weź wybrany brakujący składnik.'},
     pomoc:{name:'Pomoc kucharza',description:'Zyskaj jedną dodatkową akcję. Nie zużywa akcji.'},
-    nowa:{name:'Nowa dostawa',description:'Wymień wszystkie składniki na targu.'},
+    nowa:{name:'Nowa dostawa',description:'Wymień wszystkie karty targu bez utraty akcji.'},
     kradziez:{name:'Podkradanie',description:'Zabierz losowy składnik ze spiżarni przeciwnika.'},
     ochrona:{name:'Ochrona spiżarni',description:'Automatycznie chroni spiżarnię przed jednym podkradaniem.'},
     przecena:{name:'Przecena',description:'Oddaj jeden zbędny składnik za wybrany brakujący.'}
@@ -24,6 +24,19 @@ const KuchnJAGame = (() => {
   function log(g,message){g.log.unshift(message);g.log=g.log.slice(0,40);}
   function draw(g){if(!g.deck.length && g.discard.length)g.deck=shuffle(g.discard.splice(0));return g.deck.pop()||null;}
   function refill(g){while(g.market.length<MARKET){const item=draw(g);if(!item)break;g.market.push(item);}}
+  function canRefreshMarket(g){return g.deck.length+g.discard.length>0;}
+  function refreshMarket(g){
+    if(!canRefreshMarket(g))return false;
+    // Dotychczasowe karty odkładamy na bok: nowy targ w pierwszej kolejności
+    // dostaje inne egzemplarze z talii i odrzutów.
+    const old=g.market.splice(0);
+    refill(g);
+    if(g.market.length<MARKET){
+      g.discard.push(...old);
+      refill(g);
+    }else g.discard.push(...old);
+    return true;
+  }
   function addSpecial(g,p){if(!g.specialDeck.length && g.specialDiscard.length)g.specialDeck=shuffle(g.specialDiscard.splice(0));const s=g.specialDeck.pop();if(s)p.specials.push(s);}
   function gain(p,item){
     if(!item)return;
@@ -144,7 +157,7 @@ const KuchnJAGame = (() => {
     }else if(type==='pomoc'){
       g.actions++;
     }else if(type==='nowa'){
-      g.discard.push(...g.market.splice(0));refill(g);
+      if(!refreshMarket(g))return 'Nie ma innych kart do wystawienia na targu.';
     }else if(type==='kradziez'){
       const victim=player(g,a.target);
       if(!victim||victim===p||!victim.hand.length)return 'Przeciwnik nie ma wolnych składników.';
@@ -157,7 +170,7 @@ const KuchnJAGame = (() => {
       g.discard.push(...removed);gain(p,requested(g,a.want));
     }else return 'Nieznana karta specjalna.';
     p.specials.splice(index,1);g.specialDiscard.push(type);g.specialUsed=true;log(g,p.nick+' zagrał(a) '+specials[type].name+'.');
-    if(type!=='pomoc')consume(g,p);
+    if(type!=='pomoc'&&type!=='nowa')consume(g,p);
     return null;
   }
   function act(g,id,a){
@@ -186,6 +199,9 @@ const KuchnJAGame = (() => {
       const item=takeMarket(g,p,a.index);
       if(!item)return 'To miejsce targu jest puste.';
       log(g,p.nick+' wziął(a) z targu: '+item+'.');consume(g,p);
+    }else if(a.type==='shuffleMarket'){
+      if(!refreshMarket(g))return 'Nie ma innych kart do wystawienia na targu.';
+      log(g,p.nick+' przemieszał(a) karty na targu.');consume(g,p);
     }else if(a.type==='draw'){
       const item=draw(g);
       if(!item)return 'Talia jest pusta.';
@@ -228,13 +244,14 @@ const KuchnJAGame = (() => {
         const q=g.players.filter(q=>q!==p&&q.hand.length).sort((a,b)=>b.hand.length-a.hand.length)[0];
         return {type:'special',special:'kradziez',target:q.id};
       }
-      if(p.specials.includes('nowa')&&!good.length&&p.hand.length<2)return {type:'special',special:'nowa'};
+      if(p.specials.includes('nowa')&&!good.length&&canRefreshMarket(g))return {type:'special',special:'nowa'};
     }
     if(good.length)return {type:'market',index:good.sort((a,b)=>frequency[g.market[a]]-frequency[g.market[b]])[0]};
     if(p.hand.length>=2&&target)return {type:'supplier',indices:[0,1],want:target};
+    if(g.actions===2&&g.market.length>=4&&canRefreshMarket(g)&&Math.random()<0.3)return {type:'shuffleMarket'};
     if(g.deck.length||g.discard.length)return {type:'draw'};
     if(g.market.length)return {type:'market',index:0};
     return {type:'end'};
   }
-  return {recipes,frequency,specials,GOAL,newGame,act,current,player,missing,ready,botAction};
+  return {recipes,frequency,specials,GOAL,newGame,act,current,player,missing,ready,botAction,canRefreshMarket};
 })();
