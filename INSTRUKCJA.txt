@@ -1,11 +1,11 @@
-KUCHNJA – GRA KARCIANA | v1007 – DOSTAWCA RAZ NA PRZEPIS, AWARIA GAZU I REKLAMA TESTOWA
+KUCHNJA – GRA KARCIANA | v1009 – REWERSY, WYBÓR SKŁADNIKA DO ZABRANIA I KARTY NA TELEFONIE
 
 AKTUALIZACJA GITHUB PAGES
-1. Rozpakuj ZIP do istniejącego repozytorium v1006, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
+1. Rozpakuj ZIP do istniejącego repozytorium v1008, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
 2. Zachowaj katalogi assets (w tym assets/dania) i icons oraz plik .nojekyll.
-3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1007. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
-4. To paczka różnicowa v1006 → v1007; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1006.
-5. Zmiana modelu stanu gry powoduje powrót trwających gier v1006 do poczekalni. Aby cofnąć aktualizację, przywróć pliki v1006 zmienione w tej paczce (np. przez historię Git).
+3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1009. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
+4. To paczka różnicowa v1008 → v1009; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1008.
+5. Nie zmieniono modelu zapisanego stanu gry. Aby cofnąć aktualizację, przywróć pliki v1008 zmienione w tej paczce (np. przez historię Git).
 
 TEST Z KOMPUTEREM
 1. Wpisz nick i utwórz pokój.
@@ -23,7 +23,7 @@ ZASADY TESTOWE
 - Składniki pasujące do przepisu są automatycznie zaznaczane na karcie dania (jeśli gaz działa). Przy braku gazu wszystkie nowe składniki trafiają do spiżarni, nawet te potrzebne do przepisu. Po zagraniu specjalisty pasujące składniki automatycznie przenoszą się na kartę dania. Identyczne produkty tworzą jedną kartę z licznikiem sztuk; wszystkie typy produktów są widoczne w dopasowanej siatce bez poziomego przewijania.
 - Dostawca: oddaj dwa składniki za jeden wybrany brakujący lub Neutralizator. Wymiana 2 za 1 jest dostępna tylko raz na dany przepis; limit odnawia się po ugotowaniu dania. Karta Przecena 1 za 1 jest odrębną akcją specjalną. Jeśli wszystkie karty danego składnika są u graczy, zamówienie realizuje hurtownia, aby gra nie utknęła.
 - Handel publiczny: wystaw jeden zbędny składnik i wskaż, czego potrzebujesz. Wystawienie kosztuje jedną akcję; oferowany składnik opuszcza spiżarnię i jest zarezerwowany. Każdy inny aktywny gracz posiadający żądany składnik może przyjąć ofertę, także poza swoją turą. Przyjęcie jest bezpłatne dla kupującego. Pierwszy chętny dokonuje wymiany. Oferta nie zatrzymuje gry. Wygasa z początkiem kolejnej tury wystawiającego; można ją też wycofać wcześniej. W obu przypadkach składnik wraca, ale akcja nie jest zwracana.
-- Karty specjalne: Promocja (dwa składniki z targu), Dostawa ekspresowa (brakujący składnik), Pomoc kucharza (dodatkowa akcja), Nowa dostawa (wykorzystaj swoje jedyne przemieszanie targu bez kosztu akcji), Podkradanie (losowy składnik z nieprzypisanej spiżarni), Ochrona spiżarni (automatyczna ochrona przed jednym podkradaniem), Przecena (wymiana 1 za 1 u dostawcy). Nowe karty: Brak gazu (blokuje dokładanie składników do przepisu, ale nie blokuje tur; aż do użycia Odwiedzin specjalisty), Zabierz składnik (zabierz losowy już zebrany składnik z aktywnego przepisu przeciwnika do własnych zasobów), Przesolona potrawa (dodaje wirtualną dodatkową sól i uniemożliwia gotowanie), Neutralizator (usuwa dodatkową sól), Odwiedziny specjalisty (naprawiają gaz i przekładają pasujące składniki ze spiżarni do przepisu).
+- Karty specjalne: Promocja (dwa składniki z targu), Dostawa ekspresowa (brakujący składnik), Pomoc kucharza (dodatkowa akcja), Nowa dostawa (wykorzystaj swoje jedyne przemieszanie targu bez kosztu akcji), Podkradanie (wybrany składnik z nieprzypisanej spiżarni), Ochrona spiżarni (automatyczna ochrona przed jednym podkradaniem), Przecena (wymiana 1 za 1 u dostawcy). Nowe karty: Brak gazu (blokuje dokładanie składników do przepisu, ale nie blokuje tur; aż do użycia Odwiedzin specjalisty), Zabierz składnik (zabierz wybrany już zebrany składnik z aktywnego przepisu przeciwnika do własnych zasobów), Przesolona potrawa (dodaje wirtualną dodatkową sól i uniemożliwia gotowanie), Neutralizator (usuwa dodatkową sól), Odwiedziny specjalisty (naprawiają gaz i przekładają pasujące składniki ze spiżarni do przepisu).
 - Neutralizator: dostępne są 2 sztuki ze wspólnej puli. Można go otrzymać u dostawcy (2 składniki i 1 akcja, wykorzystuje limit dostawcy w przepisie) lub za reklamę testową, jeśli danie jest przesolone. Po użyciu wraca do puli. Odwiedziny specjalisty zdobywa się przez reklamę testową tylko podczas awarii gazu (maksymalnie jedna niezużyta karta na gracza). Karty naprawcze nie są losowane z regularnej talii. Nie można ponownie przesolić już przesolonego dania ani dołożyć kolejnej blokady gazu przed zakończeniem poprzedniej.
 - Reklama testowa kuchnja.pl trwa 5 sekund. Odbiór nagrody po zakończeniu reklamy nie zużywa akcji i może nastąpić poza własną turą. Użycie karty naprawczej w swojej turze kosztuje 1 akcję. Zamknięcie reklamy przed odbiorem nie daje nagrody. To wyłącznie lokalna symulacja, bez sieci reklamowej; komputery symulują odbiór bez wyświetlania reklam.
 - Maksymalnie jedna aktywna karta specjalna na turę. Pomoc kucharza i Nowa dostawa nie kosztują akcji; ochrona działa automatycznie.
@@ -43,9 +43,9 @@ PWA
 - Karty dań i 38 nowych rysunkowych ilustracji składników są zapisane w formacie WebP. Dotychczasowe karty dań nie zostały zmienione.
 - Wszystkie zasoby rozgrywki są uwzględnione w cache PWA.
 
-NOWOŚCI v1007
-- Dostawca 2 za 1: jeden raz na przepis, wspólnie z zakupem Neutralizatora.
-- Awaria gazu trwa do naprawy. Gracz nadal wykonuje tury i zbiera do spiżarni.
-- Odwiedziny specjalisty przywracają gaz i automatycznie wykorzystują odłożone składniki.
-- Neutralizator i Odwiedziny specjalisty dostępne przez pięciosekundową reklamę demonstracyjną kuchnja.pl. Neutralizator nadal również u dostawcy.
-- Nowa ilustracja karty specjalisty i grafika reklamy w WebP.
+NOWOŚCI v1009
+- W pasku graczy widoczne jest osiem rewersów z logo KuchnJA (KJ z czapką kucharską). Krzyżyk oznacza zebrany składnik, a jego usunięcie oznacza utratę składnika.
+- Podkradanie i Zabierz składnik: wybierz przeciwnika, potem konkretną kartę z ilustracją i nazwą. Zatwierdź wybór. Podkradanie nadal może być zablokowane przez Ochronę spiżarni.
+- Komputery również wybierają kartę, preferując potrzebny im składnik.
+- Wszystkie widoczne karty specjalne mają równe wymiary i jednakowe odstępy. Nazwy dopasowują się do szerokości i wysokości, opis jest wyświetlany tylko jeśli się mieści. Pełny opis dostępny po kliknięciu dostępnej karty przed jej potwierdzeniem.
+- W pionie pasek graczy jest ułożony w maksymalnie trzech kolumnach, żeby rewersy były widoczne.

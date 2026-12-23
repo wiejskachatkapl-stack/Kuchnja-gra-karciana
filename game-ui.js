@@ -118,14 +118,24 @@ const KuchnJAGameUI = (() => {
     }
   }
   function renderRoster(g,id){
-    const roster=byId('gameRoster');roster.replaceChildren();roster.style.setProperty('--player-count',g.players.length);
+    const roster=byId('gameRoster');roster.replaceChildren();roster.style.setProperty('--player-count',g.players.length);roster.style.setProperty('--roster-cols-mobile',Math.min(3,g.players.length));
     g.players.forEach(p=>{
       const n=el('div','g-player'+(p.id===id?' self':'')+(g.phase==='play'&&E.current(g).id===p.id?' active':''));
       const label=el('div','g-player-line');label.append(el('strong','g-player-name',p.nick),el('span','g-player-score',p.points+'/2'));
       n.append(label);
       const note=p.active?E.recipes[p.active].name:p.options.length?'Wybiera danie':p.points>=2?'Gotowe!':'—';
       n.append(el('div','g-player-dish',note));
-      const progress=el('div','g-player-progress');for(let i=0;i<8;i++)progress.append(el('i',i<p.collected.length?'filled':''));
+      const progress=el('div','g-player-progress');
+      progress.setAttribute('aria-label',p.collected.length+' z 8 zdobytych składników');
+      const recipeItems=p.active?E.recipes[p.active].ingredients:[];
+      for(let i=0;i<8;i++){
+        const filled=recipeItems.length>0&&p.collected.includes(recipeItems[i]);
+        const back=el('span','g-player-progress-card'+(filled?' filled':''));
+        back.setAttribute('aria-label',filled?'Składnik zdobyty':'Składnik do zdobycia');
+        back.title=filled?'Składnik zdobyty':'Składnik do zdobycia';
+        if(filled)back.append(el('span','g-card-cross','×'));
+        progress.append(back);
+      }
       n.append(progress,el('div','g-player-small',p.bot?'Komputer':p.id===id?'Ty':'Gracz'));
       if(p.gasBlocked||p.oversalted){
         const flags=el('div','g-player-flags');
@@ -214,6 +224,52 @@ const KuchnJAGameUI = (() => {
       {key:'want',label:'Chcesz otrzymać',options:opts(E.missing(p))}
     ],null,v=>({type:'trade',index:Number(v.offer),want:v.want}));
   }
+  function showSteal(g,p,key){
+    const a=E.specials[key],targets=E.targets(g,p,key);
+    if(!targets.length)return;
+    closeModal();const content=byId('modalContent');byId('modalHeading').textContent=a.name;
+    content.append(el('p','g-note',a.description+' Wybierz przeciwnika i konkretną kartę.'));
+    const form=el('form','g-modal-form');
+    const {field,sel}=makeSelect(targets.map(q=>({value:q.id,label:q.nick+' · '+(key==='zabierz'?q.collected.length+'/8 w przepisie':q.hand.length+' w spiżarni')})),'Przeciwnik');
+    sel.value=targets[0].id;form.append(field);
+    const list=el('div','g-steal-grid');
+    list.setAttribute('aria-label','Składniki przeciwnika');
+    const selectedText=el('p','g-steal-selected','Wskaż kartę, którą chcesz zabrać.');
+    const submit=el('button','g-btn gold','ZABIERZ WYBRANĄ KARTĘ');submit.type='submit';submit.disabled=true;
+    let selected=-1;const seq=snapshot.game.seq;
+    const itemsFor=q=>key==='zabierz'?q.collected:q.hand;
+    function showItems(){
+      const q=targets.find(q=>q.id===sel.value);
+      selected=-1;submit.disabled=true;list.replaceChildren();
+      selectedText.textContent='Wskaż kartę, którą chcesz zabrać.';
+      if(!q)return;
+      const items=itemsFor(q),grouped=new Map();
+      items.forEach((name,index)=>{
+        if(grouped.has(name))grouped.get(name).count++;
+        else grouped.set(name,{index,count:1});
+      });
+      const cards=[];
+      for(const [name,{index,count}] of grouped){
+        const b=ingredient(name,()=>{
+          selected=index;submit.disabled=false;selectedText.textContent='Wybrano: '+name;
+          for(const c of cards){
+            c.className='ingredient-card'+(c===b?' g-steal-chosen':'');
+            c.setAttribute('aria-pressed',String(c===b));
+          }
+        },true,false,count);
+        b.setAttribute('aria-pressed','false');cards.push(b);list.append(b);
+      }
+    }
+    sel.addEventListener('change',showItems);
+    form.append(list,selectedText,submit);
+    form.addEventListener('submit',event=>{
+      event.preventDefault();
+      const q=targets.find(q=>q.id===sel.value);
+      if(!q||selected<0||selected>=itemsFor(q).length)return;
+      perform({type:'special',special:key,target:q.id,index:selected},seq);
+    });
+    content.append(form);showItems();byId('gameModal').hidden=false;
+  }
   function playSpecial(g,p,key){
     const a=E.specials[key];const action={type:'special',special:key};
     if(key==='dostawa'||key==='przecena'){
@@ -222,10 +278,11 @@ const KuchnJAGameUI = (() => {
       showForm(a.name,a.description,selections,null,v=>({...action,want:v.want,index:Number(v.give)}));
     }else if(key==='promocja'){
       showForm(a.name,a.description,[],{label:'Wybierz 2 składniki z targu',items:g.market,count:2},(v,indices)=>({...action,indices}));
-    }else if(['kradziez','gaz','zabierz','przesolona'].includes(key)){
+    }else if(key==='kradziez'||key==='zabierz'){
+      showSteal(g,p,key);
+    }else if(['gaz','przesolona'].includes(key)){
       showForm(a.name,a.description,[{key:'target',label:'Przeciwnik',options:E.targets(g,p,key).map(q=>({value:q.id,label:q.nick+(q.active?' ('+q.collected.length+'/8)':'')}))}],null,v=>({...action,target:v.target}));
-    }else if(new Set(p.specials).size>3)showForm(a.name,a.description,[],null,()=>action);
-    else perform(action);
+    }else showForm(a.name,a.description,[],null,()=>action);
   }
   function renderTrade(g,p,body){
     if(!g.offers.length)return;
@@ -307,7 +364,7 @@ const KuchnJAGameUI = (() => {
       const grouped=new Map();
       for(const key of p.specials)grouped.set(key,(grouped.get(key)||0)+1);
       const n=grouped.size;
-      const cols=n>6?3:n>1?2:1;
+      const cols=n>6?3:2;
       row.style.setProperty('--special-cols',cols);
       row.style.setProperty('--special-rows',Math.max(1,Math.ceil(n/cols)));
       row.dataset.count=String(n);
@@ -324,8 +381,8 @@ const KuchnJAGameUI = (() => {
         b.setAttribute('aria-label',b.title);
         const art=el('img','g-special-art');
         art.src='./assets/specjalne/'+key+'.webp';art.alt='';art.draggable=false;
-        const name=el('strong','g-special-name',info.name);
-        const detail=el('small','g-special-description',info.description);
+        const name=el('strong','g-special-name');name.append(el('span','',info.name));
+        const detail=el('small','g-special-description');detail.append(el('span','',info.description));
         b.append(art,name,detail);
         if(count>1)b.append(el('span','g-special-count','×'+count));
         row.append(b);

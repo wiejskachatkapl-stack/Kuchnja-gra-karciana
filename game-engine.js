@@ -8,11 +8,11 @@ const KuchnJAGame = (() => {
     dostawa:{name:'Dostawa ekspresowa',description:'Weź wybrany brakujący składnik.'},
     pomoc:{name:'Pomoc kucharza',description:'Zyskaj jedną dodatkową akcję. Nie zużywa akcji.'},
     nowa:{name:'Nowa dostawa',description:'Wykorzystaj swoje jedyne przemieszanie targu bez utraty akcji.'},
-    kradziez:{name:'Podkradanie',description:'Zabierz losowy składnik ze spiżarni przeciwnika.'},
+    kradziez:{name:'Podkradanie',description:'Zabierz wybrany składnik ze spiżarni przeciwnika.'},
     ochrona:{name:'Ochrona spiżarni',description:'Automatycznie chroni spiżarnię przed jednym podkradaniem.'},
     przecena:{name:'Przecena',description:'Oddaj jeden zbędny składnik za wybrany brakujący.'},
     gaz:{name:'Brak gazu',description:'Rywal zbiera tylko do spiżarni aż do odwiedzin specjalisty.'},
-    zabierz:{name:'Zabierz składnik',description:'Zabierz losowy już zebrany składnik z przepisu rywala.'},
+    zabierz:{name:'Zabierz składnik',description:'Zabierz wybrany zebrany składnik z przepisu rywala.'},
     przesolona:{name:'Przesolona potrawa',description:'Dodaj rywalowi dodatkową sól. Musi użyć Neutralizatora.'},
     neutralizator:{name:'Neutralizator',description:'Usuń dodatkową sól ze swojego przepisu.'},
     specjalista:{name:'Odwiedziny specjalisty',description:'Przywróć gaz i dołóż zgromadzone składniki do przepisu.'}
@@ -235,15 +235,17 @@ const KuchnJAGame = (() => {
     }else if(type==='kradziez'){
       const victim=targets(g,p,type).find(q=>q.id===a.target);
       if(!victim)return 'Przeciwnik nie ma wolnych składników.';
+      if(!Number.isInteger(a.index)||a.index<0||a.index>=victim.hand.length)return 'Wybierz kartę składnika ze spiżarni.';
       const guard=victim.specials.indexOf('ochrona');
       if(guard>=0){victim.specials.splice(guard,1);g.specialDiscard.push('ochrona');log(g,victim.nick+' użył(a) ochrony spiżarni.');}
-      else {const i=Math.floor(Math.random()*victim.hand.length), item=victim.hand.splice(i,1)[0];gain(p,item);log(g,p.nick+' zabrał(a) '+item+' ze spiżarni '+victim.nick+'.');}
+      else {const item=victim.hand.splice(a.index,1)[0];gain(p,item);log(g,p.nick+' zabrał(a) '+item+' ze spiżarni '+victim.nick+'.');}
     }else if(type==='gaz'||type==='zabierz'||type==='przesolona'){
       const victim=targets(g,p,type).find(q=>q.id===a.target);
       if(!victim)return 'Nie można zagrać tej karty na wybranego gracza.';
       if(type==='gaz'){victim.gasBlocked=true;log(g,victim.nick+' nie ma gazu — składniki trafiają do spiżarni aż do naprawy.');}
       if(type==='zabierz'){
-        const i=Math.floor(Math.random()*victim.collected.length),item=victim.collected.splice(i,1)[0];
+        if(!Number.isInteger(a.index)||a.index<0||a.index>=victim.collected.length)return 'Wybierz zebrany składnik z przepisu.';
+        const item=victim.collected.splice(a.index,1)[0];
         gain(p,item);log(g,p.nick+' zabrał(a) '+item+' z przepisu '+victim.nick+'.');
       }
       if(type==='przesolona'){victim.oversalted=true;log(g,victim.nick+' ma dodatkową sól w przepisie. Potrzebny Neutralizator.');}
@@ -348,13 +350,21 @@ const KuchnJAGame = (() => {
       if(p.specials.includes('promocja')&&good.length>=2)return {type:'special',special:'promocja',indices:good.slice(0,2)};
       for(const key of ['przesolona','gaz','zabierz']){
         const candidates=targets(g,p,key).sort((a,b)=>(b.points-a.points)*10+b.collected.length-a.collected.length);
-        if(p.specials.includes(key)&&candidates.length)return {type:'special',special:key,target:candidates[0].id};
+        if(p.specials.includes(key)&&candidates.length){
+          const q=candidates[0];
+          if(key==='zabierz'){
+            const i=q.collected.findIndex(item=>needs.includes(item));
+            return {type:'special',special:key,target:q.id,index:i>=0?i:Math.floor(Math.random()*q.collected.length)};
+          }
+          return {type:'special',special:key,target:q.id};
+        }
       }
       if(p.specials.includes('dostawa')&&target)return {type:'special',special:'dostawa',want:target};
       if(p.specials.includes('przecena')&&p.hand.length&&target)return {type:'special',special:'przecena',index:0,want:target};
       if(p.specials.includes('kradziez')&&targets(g,p,'kradziez').length){
         const q=targets(g,p,'kradziez').sort((a,b)=>b.hand.length-a.hand.length)[0];
-        return {type:'special',special:'kradziez',target:q.id};
+        const i=q.hand.findIndex(item=>needs.includes(item));
+        return {type:'special',special:'kradziez',target:q.id,index:i>=0?i:Math.floor(Math.random()*q.hand.length)};
       }
       if(p.specials.includes('nowa')&&!good.length&&canShuffleMarket(g,p))return {type:'special',special:'nowa'};
     }
