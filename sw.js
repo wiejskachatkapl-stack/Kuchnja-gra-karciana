@@ -1,9 +1,9 @@
-const VERSION = '1009';
+const VERSION = '1010';
 const PREFIX = 'kuchnja:' + self.registration.scope + ':';
 const CACHE = PREFIX + VERSION;
 const ASSETS = [
-  './','./index.html','./style.css?v=1009','./app.js?v=1009',
-  './game-data.js?v=1009','./game-engine.js?v=1009','./game-ui.js?v=1009',
+  './','./index.html','./style.css?v=1010','./app.js?v=1010',
+  './game-data.js?v=1010','./game-engine.js?v=1010','./game-ui.js?v=1010',
   './manifest.webmanifest','./icons/favicon.png','./icons/icon-192.png',
   './icons/icon-512.png','./icons/icon-maskable-512.png',
   './assets/tlo-kuchnja.png','./assets/tlo-kuchnja-pion.png','./assets/fartuch.png',

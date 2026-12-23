@@ -133,7 +133,6 @@ const KuchnJAGameUI = (() => {
         const back=el('span','g-player-progress-card'+(filled?' filled':''));
         back.setAttribute('aria-label',filled?'Składnik zdobyty':'Składnik do zdobycia');
         back.title=filled?'Składnik zdobyty':'Składnik do zdobycia';
-        if(filled)back.append(el('span','g-card-cross','×'));
         progress.append(back);
       }
       n.append(progress,el('div','g-player-small',p.bot?'Komputer':p.id===id?'Ty':'Gracz'));

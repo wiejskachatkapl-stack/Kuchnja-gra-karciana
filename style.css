@@ -714,19 +714,12 @@ button.ingredient-card:hover:not(:disabled){filter:brightness(1.09);transform:tr
   background:#183b32 url("./icons/icon-192.png") center/contain no-repeat;
   box-shadow:0 1px 3px #0006;isolation:isolate;overflow:hidden;
 }
-.g-player-progress-card.filled{border-color:#dc785c}
-.g-player-progress-card .g-card-cross{
-  position:absolute;inset:0;display:grid;place-items:center;
-  font-size:0;overflow:hidden;
-}
-.g-player-progress-card .g-card-cross::before,
-.g-player-progress-card .g-card-cross::after{
-  content:"";position:absolute;top:50%;left:50%;width:115%;height:2px;
-  background:#ff7f69;box-shadow:0 0 1px #32170e;border-radius:1px;
-  transform:translate(-50%,-50%) rotate(53deg);
-}
-.g-player-progress-card .g-card-cross::after{
-  transform:translate(-50%,-50%) rotate(-53deg);
+/* v1010 — zielony rewers zamiast czerwonego krzyżyka. */
+.g-player-progress-card.filled{
+  border-color:#a8efa0;
+  background-color:#259447;
+  background-blend-mode:screen;
+  box-shadow:0 0 3px #8ee89180,0 1px 3px #0006;
 }
 .g-steal-grid{
   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(88px,100%),1fr));gap:8px;
@@ -749,13 +742,11 @@ button.ingredient-card:hover:not(:disabled){filter:brightness(1.09);transform:tr
   }
   .g-player-progress{gap:2px;max-width:160px}
   .g-player-progress-card{max-height:19px;border-radius:2px}
-  .g-player-progress-card .g-card-cross::before,.g-player-progress-card .g-card-cross::after{height:1.5px}
   .g-steal-grid{gap:5px}
 }
 @media (orientation:landscape) and (max-height:580px){
   .g-player-progress{gap:2px;max-width:190px}
   .g-player-progress-card{max-height:19px;border-radius:2px}
-  .g-player-progress-card .g-card-cross::before,.g-player-progress-card .g-card-cross::after{height:1.5px}
 }
 /* v1009 — karty specjalne o równych wymiarach i rezerwowane miejsce na tekst.
    Każda nazwa skaluje się jednocześnie do szerokości i wysokości swojej karty.

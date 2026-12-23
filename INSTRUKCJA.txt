@@ -1,11 +1,11 @@
-KUCHNJA – GRA KARCIANA | v1009 – REWERSY, WYBÓR SKŁADNIKA DO ZABRANIA I KARTY NA TELEFONIE
+KUCHNJA – GRA KARCIANA | v1010 – ZIELONE REWERSY ZDOBYTYCH SKŁADNIKÓW
 
 AKTUALIZACJA GITHUB PAGES
-1. Rozpakuj ZIP do istniejącego repozytorium v1008, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
+1. Rozpakuj ZIP do istniejącego repozytorium v1009, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
 2. Zachowaj katalogi assets (w tym assets/dania) i icons oraz plik .nojekyll.
-3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1009. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
-4. To paczka różnicowa v1008 → v1009; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1008.
-5. Nie zmieniono modelu zapisanego stanu gry. Aby cofnąć aktualizację, przywróć pliki v1008 zmienione w tej paczce (np. przez historię Git).
+3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1010. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
+4. To paczka różnicowa v1009 → v1010; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1009.
+5. Nie zmieniono modelu zapisanego stanu gry. Aby cofnąć aktualizację, przywróć pliki v1009 zmienione w tej paczce (np. przez historię Git).
 
 TEST Z KOMPUTEREM
 1. Wpisz nick i utwórz pokój.
@@ -43,8 +43,8 @@ PWA
 - Karty dań i 38 nowych rysunkowych ilustracji składników są zapisane w formacie WebP. Dotychczasowe karty dań nie zostały zmienione.
 - Wszystkie zasoby rozgrywki są uwzględnione w cache PWA.
 
-NOWOŚCI v1009
-- W pasku graczy widoczne jest osiem rewersów z logo KuchnJA (KJ z czapką kucharską). Krzyżyk oznacza zebrany składnik, a jego usunięcie oznacza utratę składnika.
+NOWOŚCI v1009–v1010
+- W pasku graczy widoczne jest osiem rewersów z logo KuchnJA (KJ z czapką kucharską). Zielony rewers oznacza zebrany składnik; po utracie składnika wraca do standardowego ciemnego rewersu.
 - Podkradanie i Zabierz składnik: wybierz przeciwnika, potem konkretną kartę z ilustracją i nazwą. Zatwierdź wybór. Podkradanie nadal może być zablokowane przez Ochronę spiżarni.
 - Komputery również wybierają kartę, preferując potrzebny im składnik.
 - Wszystkie widoczne karty specjalne mają równe wymiary i jednakowe odstępy. Nazwy dopasowują się do szerokości i wysokości, opis jest wyświetlany tylko jeśli się mieści. Pełny opis dostępny po kliknięciu dostępnej karty przed jej potwierdzeniem.
