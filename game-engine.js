@@ -18,6 +18,11 @@ const KuchnJAGame = (() => {
     specjalista:{name:'Odwiedziny specjalisty',description:'Przywróć gaz i dołóż zgromadzone składniki do przepisu.'}
   };
   const GOAL=2, MARKET=8, SPECIAL_DRAW_CHANCE=0.20;
+  const MASTER_STAGES=['Tajemniczy koszyk','Danie dnia','Wielki finał'];
+  const MASTER_LIMIT=5;
+  const isMaster=g=>g?.mode==='master';
+  const stageName=g=>MASTER_STAGES[(g.stage||1)-1]||MASTER_STAGES[0];
+  const stageMatch=(id,items)=>recipes[id].ingredients.filter(i=>items.includes(i)).length;
   function shuffle(arr) {
     for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
     return arr;
@@ -92,6 +97,7 @@ const KuchnJAGame = (() => {
   }
   function nextTurn(g){
     if(g.phase!=='play')return;
+    if(isMaster(g)){nextMasterTurn(g);return;}
     if(g.turnIndex===g.players.length-1 && g.endAfterRound){finishGame(g);return;}
     g.turnIndex=(g.turnIndex+1)%g.players.length;
     if(g.turnIndex===0)g.round++;
@@ -109,14 +115,18 @@ const KuchnJAGame = (() => {
     if(g.phase!=='choose')return 'Wybór dań został zakończony.';
     const p=player(g,id);
     if(!p||p.active||!p.options.includes(recipeId))return 'Nieprawidłowy wybór dania.';
-    const unused=p.options.filter(x=>x!==recipeId);g.dishDeck.push(...unused);shuffle(g.dishDeck);
+    if(!isMaster(g)){const unused=p.options.filter(x=>x!==recipeId);g.dishDeck.push(...unused);shuffle(g.dishDeck);}
     p.options=[];assign(p,recipeId);log(g,p.nick+' wybrał(a): '+recipes[recipeId].name+'.');
-    if(g.players.every(x=>x.active)){g.phase='play';g.turnIndex=0;g.round=1;g.actions=2;g.turnNumber=1;log(g,'Rozgrywka rozpoczęta. Pierwsza tura: '+current(g).nick+'.');}
+    if(g.players.every(x=>x.active)){
+      g.phase='play';g.turnIndex=isMaster(g)?g.stageStartIndex:0;g.round=1;g.actions=2;g.turnNumber=1;
+      log(g,(isMaster(g)?stageName(g)+' — pierwsza tura: ':'Rozgrywka rozpoczęta. Pierwsza tura: ')+current(g).nick+'.');
+    }
     g.seq++;
     return null;
   }
-  function newGame(seats){
+  function newGame(seats,mode='classic'){
     if(seats.length<3||seats.length>6)throw Error('Gra wymaga 3–6 uczestników.');
+    if(mode==='master')return newMasterGame(seats);
     const g={version:4,seq:0,phase:'choose',players:shuffle(seats.map(s=>({id:s.id,nick:s.nick,bot:s.bot===true,hand:[],collected:[],active:null,options:[],points:0,cooked:[],specials:[],gasBlocked:false,oversalted:false,marketShuffleUsed:false,supplierUsed:false}))),deck:shuffle(Object.entries(frequency).flatMap(([name,n])=>Array(Math.max(2,n)).fill(name))),discard:[],market:[],dishDeck:shuffle(KUCHNJA_RECIPES.map(r=>r.id)),specialDeck:shuffle(Object.keys(specials).filter(k=>!['neutralizator','specjalista'].includes(k)).flatMap(k=>[k,k])),specialDiscard:[],turnIndex:0,round:0,turnNumber:0,actions:0,specialUsed:false,tradeUsed:false,offers:[],neutralizerStock:2,endAfterRound:false,winners:[],log:[]};
     for(const p of g.players){
       for(let i=0;i<5;i++){const item=draw(g);if(item)p.hand.push(item);}
@@ -130,6 +140,124 @@ const KuchnJAGame = (() => {
       choose(g,p.id,best);
     }
     return g;
+  }
+  // Mistrz Kuchni: niezależny od klasycznej gry turniej z trzema etapami.
+  function mysteryBasket(){
+    const names=Object.keys(frequency),ids=Object.keys(recipes);
+    // Wybieramy losowy koszyk, który daje trzy równie dobre startowe przepisy.
+    // 3–4 dopasowania: pozostaje co najmniej cztery składniki do zdobycia.
+    for(let i=0;i<240;i++){
+      const basket=shuffle([...names]).slice(0,5);
+      const groups=[4,3].map(n=>ids.filter(id=>stageMatch(id,basket)===n));
+      const group=groups.find(a=>a.length>=3);
+      if(group)return {basket,options:shuffle([...group]).slice(0,3)};
+    }
+    const basket=['Ziemniaki','Jajko','Mąka','Sól','Boczek'];
+    const options=ids.filter(id=>stageMatch(id,basket)===4);
+    return {basket,options:shuffle(options).slice(0,3)};
+  }
+  function chooseMasterBots(g){
+    for(const p of g.players.filter(x=>x.bot&&!x.active)){
+      const best=shuffle([...p.options]).sort((a,b)=>stageMatch(b,p.hand)-stageMatch(a,p.hand))[0];
+      if(best)choose(g,p.id,best);
+    }
+  }
+  function setupMasterStage(g,stage){
+    const allIds=Object.keys(recipes);
+    const used=new Set(g.stageHistory.flatMap(e=>e.results.map(r=>r.recipeId)));
+    const remaining=allIds.filter(id=>!used.has(id));
+    const pool=remaining.length>=3?remaining:allIds;
+    let options,basket=[];
+    if(stage===1){
+      ({basket,options}=mysteryBasket());
+    }else if(stage===2){
+      options=shuffle([...pool]).slice(0,1);
+      const required=recipes[options[0]].ingredients;
+      basket=[...shuffle([...required]).slice(0,3),...shuffle(Object.keys(frequency).filter(i=>!required.includes(i))).slice(0,2)];
+      shuffle(basket);
+    }else{
+      options=shuffle([...pool]).slice(0,3);
+    }
+    g.stage=stage;g.stageLimit=MASTER_LIMIT;g.stageSlot=0;g.stageStartIndex=(stage-1)%g.players.length;
+    g.stageOptions=[...options];g.basket=[...basket];g.stageOrder=[];g.stageAcks=[];
+    g.phase=stage===1?'basket':'choose';g.round=1;g.turnIndex=g.stageStartIndex;g.turnNumber=0;g.actions=0;
+    g.specialUsed=false;g.tradeUsed=false;g.endAfterRound=false;g.offers=[];g.discard=[];g.market=[];
+    g.neutralizerStock=2;g.specialDiscard=[];g.dishDeck=[];
+    // Targ nadal jest losowany; nowa talia etapu ma więcej egzemplarzy
+    // składników z dostępnych przepisów, by wspólne danie było osiągalne dla 6 osób.
+    const relevant=new Set(options.flatMap(id=>recipes[id].ingredients));
+    g.deck=shuffle(Object.entries(frequency).flatMap(([name,n])=>Array(Math.max(2,n)+(relevant.has(name)&&!basket.includes(name)?2*g.players.length:0)).fill(name)));
+    g.specialDeck=shuffle(Object.keys(specials).filter(k=>!['neutralizator','specjalista'].includes(k)).flatMap(k=>[k,k]));
+    for(const p of g.players){
+      p.active=null;p.collected=[];p.options=[...options];p.hand=[];p.specials=[];
+      p.oversalted=false;p.gasBlocked=false;p.supplierUsed=false;p.stageDone=false;p.stageResult=null;
+      // Wspólny start jest osobnym zestawem dla każdego, a nie podbieraniem z targu.
+      if(basket.length)p.hand=[...basket];
+      else for(let i=0;i<5;i++){const item=draw(g);if(item)p.hand.push(item);}
+      randomSpecials(g,p);
+    }
+    refill(g);
+    log(g,'Etap '+stage+'/3: '+stageName(g)+'.');
+    if(g.phase==='choose')chooseMasterBots(g);
+  }
+  function newMasterGame(seats){
+    const g={version:5,mode:'master',seq:0,players:shuffle(seats.map(s=>({id:s.id,nick:s.nick,bot:s.bot===true,points:0,cooked:[],marketShuffleUsed:false}))),stageHistory:[],log:[],winners:[]};
+    setupMasterStage(g,1);
+    return g;
+  }
+  function revealBasket(g,p){
+    if(!isMaster(g)||g.phase!=='basket'||!p)return 'Koszyk jest już otwarty.';
+    g.phase='choose';log(g,'Wszyscy odkryli wspólne składniki tajemniczego koszyka.');
+    chooseMasterBots(g);g.seq++;return null;
+  }
+  function masterResult(p,recipeId,ingredients,cooked,bonus){
+    return {id:p.id,recipeId,ingredients,cooked,bonus,score:ingredients+(cooked?5+bonus:0)};
+  }
+  function finishMasterStage(g){
+    for(const p of g.players)releaseOffers(g,p.id);
+    const results=g.players.map(p=>{
+      const r=p.stageResult||masterResult(p,p.active,p.collected.length,false,0);
+      p.stageResult=r;p.points+=r.score;
+      return {...r,total:p.points};
+    });
+    g.stageHistory.push({stage:g.stage,name:stageName(g),results});
+    g.actions=0;g.stageAcks=[];
+    log(g,'Zakończono etap '+g.stage+'/3: '+stageName(g)+'.');
+    if(g.stage>=MASTER_STAGES.length){
+      g.phase='finished';
+      const max=Math.max(...g.players.map(p=>p.points));
+      g.winners=g.players.filter(p=>p.points===max).map(p=>p.id);
+      log(g,'Złoty Fartuch KuchnJA: '+g.players.filter(p=>g.winners.includes(p.id)).map(p=>p.nick).join(', ')+' — '+max+' pkt.');
+    }else g.phase='stageResult';
+  }
+  function nextMasterTurn(g){
+    const n=g.players.length;
+    if(g.players.every(p=>p.stageDone)){finishMasterStage(g);return;}
+    // Sloty przypadają wszystkim graczom, ale pomijamy osoby, które już ugotowały danie.
+    for(let slot=g.stageSlot+1;slot<g.stageLimit*n;slot++){
+      g.stageSlot=slot;g.round=Math.floor(slot/n)+1;g.turnIndex=(g.stageStartIndex+slot)%n;
+      const p=current(g);if(p.stageDone)continue;
+      g.turnNumber++;releaseOffers(g,p.id,'wygasła oferta');
+      g.actions=2;g.specialUsed=false;g.tradeUsed=false;log(g,'Tura: '+p.nick);return;
+    }
+    finishMasterStage(g);
+  }
+  function cookMaster(g,p){
+    const id=p.active;releaseOffers(g,p.id,'oferta wycofana po gotowaniu');
+    const order=g.stageOrder.length;
+    const bonus=[3,2,1][order]||0;
+    g.stageOrder.push(p.id);
+    p.stageResult=masterResult(p,id,8,true,bonus);p.stageDone=true;p.cooked.push(id);
+    g.discard.push(...p.collected);p.collected=[];p.active=null;
+    log(g,p.nick+' ugotował(a) '+recipes[id].name+'! +'+p.stageResult.score+' pkt.');
+    nextTurn(g);return null;
+  }
+  function nextStage(g,p){
+    if(!isMaster(g)||g.phase!=='stageResult'||p.bot)return 'Następny etap nie jest jeszcze dostępny.';
+    if(g.stageAcks.includes(p.id))return 'Już potwierdziłeś gotowość.';
+    g.stageAcks.push(p.id);
+    if(g.players.filter(q=>!q.bot).every(q=>g.stageAcks.includes(q.id)))setupMasterStage(g,g.stage+1);
+    g.seq++;return null;
   }
   function takeMarket(g,p,i){
     if(!Number.isInteger(i)||i<0||i>=g.market.length)return null;
@@ -152,6 +280,7 @@ const KuchnJAGame = (() => {
   }
   function cook(g,p){
     if(!ready(p))return p.gasBlocked?'Brak gazu. Potrzebne odwiedziny specjalisty.':p.oversalted?'Potrawa jest przesolona. Użyj Neutralizatora.':'Brakuje składników.';
+    if(isMaster(g))return cookMaster(g,p);
     releaseOffers(g,p.id,'oferta wycofana po gotowaniu');
     const id=p.active;p.cooked.push(id);p.points++;
     g.discard.push(...p.collected);p.collected=[];p.active=null;
@@ -170,7 +299,7 @@ const KuchnJAGame = (() => {
     return null;
   }
   function canAcceptOffer(g,p,o){
-    return !!p&&!!o&&p.id!==o.from&&p.points<GOAL&&p.hand.includes(o.want)&&!!p.active;
+    return !!p&&!!o&&p.id!==o.from&&(isMaster(g)?!p.stageDone:p.points<GOAL)&&p.hand.includes(o.want)&&!!p.active;
   }
   function resolveTrade(g,p,a){
     const idx=g.offers.findIndex(o=>o.id===a.offerId),o=g.offers[idx];
@@ -194,7 +323,7 @@ const KuchnJAGame = (() => {
     return !!p&&!p.supplierUsed&&p.hand.length>=2&&(missing(p).some(i=>!p.hand.includes(i))||canBuyNeutralizer(g,p));
   }
   function canReward(g,p,key){
-    if(g.phase!=='play'||!p?.active||p.points>=GOAL||p.specials.includes(key))return false;
+    if(g.phase!=='play'||!p?.active||(isMaster(g)?p.stageDone:p.points>=GOAL)||p.specials.includes(key))return false;
     if(key==='neutralizator')return p.oversalted&&g.neutralizerStock>0;
     if(key==='specjalista')return p.gasBlocked;
     return false;
@@ -271,6 +400,8 @@ const KuchnJAGame = (() => {
     const p=player(g,id);
     if(!p)return 'Nie jesteś uczestnikiem rozgrywki.';
     if(!a||!a.type)return 'Nieprawidłowa akcja.';
+    if(a.type==='revealBasket')return revealBasket(g,p);
+    if(a.type==='nextStage')return nextStage(g,p);
     if(a.type==='choose')return choose(g,id,a.recipeId);
     if(g.phase!=='play')return 'Rozgrywka nie jest w toku.';
     if(a.type==='tradeAccept'||a.type==='cancelTrade'){
@@ -280,6 +411,7 @@ const KuchnJAGame = (() => {
       const e=grantReward(g,p,a.special);if(!e)g.seq++;return e;
     }
     if(current(g).id!==id)return 'Teraz gra inny kucharz.';
+    if(isMaster(g)&&p.stageDone)return 'Danie w tym etapie jest już gotowe.';
     let error = null;
     if(a.type==='cook')error=cook(g,p);
     else if(a.type==='end'){
@@ -348,6 +480,11 @@ const KuchnJAGame = (() => {
     if(!g.specialUsed){
       if(p.specials.includes('pomoc'))return {type:'special',special:'pomoc'};
       if(p.specials.includes('promocja')&&good.length>=2)return {type:'special',special:'promocja',indices:good.slice(0,2)};
+      if(isMaster(g)){
+        if(p.specials.includes('dostawa')&&target)return {type:'special',special:'dostawa',want:target};
+        if(p.specials.includes('przecena')&&p.hand.length&&target)return {type:'special',special:'przecena',index:0,want:target};
+        if(good.length)return {type:'market',index:good.sort((a,b)=>frequency[g.market[a]]-frequency[g.market[b]])[0]};
+      }
       for(const key of ['przesolona','gaz','zabierz']){
         const candidates=targets(g,p,key).sort((a,b)=>(b.points-a.points)*10+b.collected.length-a.collected.length);
         if(p.specials.includes(key)&&candidates.length){
@@ -379,5 +516,5 @@ const KuchnJAGame = (() => {
     if(g.market.length)return {type:'market',index:0};
     return {type:'end'};
   }
-  return {recipes,frequency,specials,GOAL,newGame,act,current,player,missing,ready,botAction,canRefreshMarket,canShuffleMarket,canDraw,canAcceptOffer,canBuyNeutralizer,canSupplier,canReward,targets};
+  return {recipes,frequency,specials,GOAL,isMaster,stageName,MASTER_STAGES,MASTER_LIMIT,newGame,act,current,player,missing,ready,botAction,canRefreshMarket,canShuffleMarket,canDraw,canAcceptOffer,canBuyNeutralizer,canSupplier,canReward,targets};
 })();

@@ -123,15 +123,16 @@ const KuchnJAGameUI = (() => {
     roster.dataset.playerCount=String(g.players.length);
     g.players.forEach(p=>{
       const n=el('div','g-player'+(p.id===id?' self':'')+(g.phase==='play'&&E.current(g).id===p.id?' active':''));
-      const label=el('div','g-player-line');label.append(el('strong','g-player-name',p.nick),el('span','g-player-score',p.points+'/2'));
+      const label=el('div','g-player-line');label.append(el('strong','g-player-name',p.nick),el('span','g-player-score',E.isMaster(g)?p.points+' pkt':p.points+'/2'));
       n.append(label);
-      const note=p.active?E.recipes[p.active].name:p.options.length?'Wybiera danie':p.points>=2?'Gotowe!':'—';
+      const note=E.isMaster(g)&&p.stageDone?'Ugotowane! +'+p.stageResult.score+' pkt':
+        g.phase==='basket'?'Koszyk zakryty':p.active?E.recipes[p.active].name:p.options.length?'Wybiera danie':p.points>=2?'Gotowe!':'—';
       n.append(el('div','g-player-dish',note));
       const progress=el('div','g-player-progress');
-      progress.setAttribute('aria-label',p.collected.length+' z 8 zdobytych składników');
+      progress.setAttribute('aria-label',(E.isMaster(g)&&p.stageDone?8:p.collected.length)+' z 8 zdobytych składników');
       const recipeItems=p.active?E.recipes[p.active].ingredients:[];
       for(let i=0;i<8;i++){
-        const filled=recipeItems.length>0&&p.collected.includes(recipeItems[i]);
+        const filled=(E.isMaster(g)&&p.stageDone)||(recipeItems.length>0&&p.collected.includes(recipeItems[i]));
         const back=el('span','g-player-progress-card'+(filled?' filled':''));
         back.setAttribute('aria-label',filled?'Składnik zdobyty':'Składnik do zdobycia');
         back.title=filled?'Składnik zdobyty':'Składnik do zdobycia';
@@ -179,6 +180,95 @@ const KuchnJAGameUI = (() => {
       options.append(choice);
     });
     box.append(options);const initial=el('section','g-start-hand');drawHand(p,initial,false);initial.prepend(titleBlock('Twoje składniki na start','5 składników · '+p.specials.length+' specjalne'));box.append(initial);body.append(box);
+  }
+  function masterHeading(g,heading){
+    const header=el('div','g-master-heading');
+    header.append(el('span','g-master-stage','Mistrz Kuchni · etap '+g.stage+'/3'),el('h2','',heading));
+    return header;
+  }
+  function renderMasterBasket(g,p,body){
+    const section=el('section','g-master-basket');
+    section.append(masterHeading(g,'Tajemniczy koszyk'));
+    section.append(el('p','g-note','Każdy kucharz otrzyma te same 5 składników. Odkryjcie je jednocześnie.'));
+    const backs=el('div','g-basket-backs');
+    for(let i=0;i<5;i++){
+      const b=el('div','g-basket-back');b.setAttribute('aria-label','Zakryty składnik '+(i+1));backs.append(b);
+    }
+    section.append(backs);
+    if(p)section.append(button('OTWÓRZ KOSZYK',()=>perform({type:'revealBasket'}),'g-btn gold g-master-reveal'));
+    else section.append(el('p','g-note','Oczekiwanie na otwarcie koszyka przez gracza.'));
+    section.append(el('p','g-note','5 tur na danie · 1 pkt za składnik · 5 pkt za ugotowanie · bonus za kolejność'));
+    body.append(section);
+  }
+  function renderMasterChoose(g,p,body){
+    const section=el('section','g-choice g-master-choice');
+    section.append(masterHeading(g,E.stageName(g)));
+    if(!p){
+      section.append(el('p','g-note','Gracze wybierają dania. Obserwujesz turniej.'));body.append(section);return;
+    }
+    if(p.active){
+      section.append(recipeFace(p),el('p','g-note','Wybrano '+E.recipes[p.active].name+'. Oczekiwanie na pozostałych kucharzy.'));
+      body.append(section);return;
+    }
+    const prompt=g.stage===1?'Wszyscy odkryli ten sam koszyk. Wybierz jedną z trzech potraw.':
+      g.stage===2?'Wspólne danie dnia i jednakowe składniki startowe. Potwierdź zamówienie.':
+      'Ostatnie wyzwanie: wybierz potrawę z trzech propozycji i zdobądź jak najwięcej punktów.';
+    section.append(el('p','g-note',prompt));
+    const initial=el('section','g-start-hand g-master-start-hand');
+    initial.append(titleBlock(g.stage===1?'Tajemniczy koszyk':'Składniki startowe',p.hand.length+' składników'));
+    drawHand(p,initial,false);section.append(initial);
+    const options=el('div','g-dish-choices g-master-dishes');
+    p.options.forEach(id=>{
+      const r=E.recipes[id],matched=r.ingredients.filter(i=>p.hand.includes(i)).length;
+      const choice=el('div','g-dish-choice');
+      choice.append(cardImage(id),button('WYBIERZ · '+matched+'/8',()=>perform({type:'choose',recipeId:id}),'g-btn gold'));
+      options.append(choice);
+    });
+    section.append(options);body.append(section);
+  }
+  function renderMasterResults(g,p,body,final=false){
+    const section=el('section','g-result g-master-results');
+    const stage=g.stageHistory[g.stageHistory.length-1];
+    if(final){
+      section.append(el('h2','','ZŁOTY FARTUCH KUCHNJA'));
+      const apron=el('img','g-master-apron');apron.src='./assets/fartuch.png';apron.alt='Złoty fartuch';section.append(apron);
+      const winners=g.players.filter(q=>g.winners.includes(q.id));
+      section.append(el('p','g-winner',winners.length===1?'Zwycięzca: '+winners[0].nick:'Remis: '+winners.map(q=>q.nick).join(', ')));
+    }else section.append(masterHeading(g,'Wyniki: '+E.stageName(g)));
+    const table=el('div','g-master-score-table');table.dataset.final=String(final);
+    const head=el('div','g-master-score-row g-master-score-head');
+    head.append(el('span','','Gracz'));
+    if(final){
+      for(let i=1;i<=3;i++)head.append(el('span','','Etap '+i));
+    }else{
+      head.append(el('span','','Składniki'),el('span','','Danie'),el('span','','Bonus'),el('span','','Etap'));
+    }
+    head.append(el('span','','Razem'));table.append(head);
+    const sorted=[...g.players].sort((a,b)=>b.points-a.points);
+    sorted.forEach((q,i)=>{
+      const rank=1+sorted.filter(x=>x.points>q.points).length;
+      const row=el('div','g-master-score-row'+(rank===1?' g-master-leader':''));row.dataset.rank=String(rank);
+      row.append(el('strong','g-master-rank',rank+'. '+q.nick));
+      if(final){
+        for(const entry of g.stageHistory){
+          const r=entry.results.find(x=>x.id===q.id);row.append(el('span','',String(r?.score??0)));
+        }
+      }else{
+        const r=stage.results.find(x=>x.id===q.id);
+        row.append(el('span','',String(r.ingredients)),el('span','',r.cooked?'+5':'0'),el('span','',r.bonus?'+'+r.bonus:'0'),el('strong','',String(r.score)));
+      }
+      row.append(el('strong','g-master-total',q.points+' pkt'));table.append(row);
+    });
+    section.append(table);
+    if(!final){
+      const human=g.players.filter(q=>!q.bot),waiting=human.length-g.stageAcks.length;
+      section.append(el('p','g-note','Punkty są sumowane. Następny etap: '+E.MASTER_STAGES[g.stage]+'.'));
+      if(p){
+        const ack=g.stageAcks.includes(p.id);
+        section.append(button(ack?'OCZEKIWANIE NA GRACZY ('+waiting+')':'NASTĘPNY ETAP',()=>perform({type:'nextStage'}),'g-btn gold g-master-next',ack));
+      }
+    }else section.append(el('p','g-note','Gospodarz może wrócić do poczekalni i wybrać kolejny tryb.'));
+    body.append(section);
   }
   function makeSelect(options,label){
     const field=el('label','g-modal-field');field.append(el('span','',label));
@@ -332,6 +422,11 @@ const KuchnJAGameUI = (() => {
       const cook=button('UGOTUJ DANIE',()=>perform({type:'cook'}),'g-btn finish',!myTurn||!E.ready(p));
       recipe.append(cook);
       if(p.cooked.length)recipe.append(el('p','g-cooked-note','Ugotowane: '+p.cooked.map(r=>E.recipes[r].name).join(', ')));
+    }else if(p&&E.isMaster(g)&&p.stageDone){
+      recipe.append(titleBlock('Danie gotowe','+'+p.stageResult.score+' pkt'));
+      const id=p.stageResult.recipeId;
+      recipe.append(recipeFace({active:id,collected:[...E.recipes[id].ingredients]}));
+      recipe.append(el('p','g-note g-master-done','Pozostali kucharze kończą etap.'));
     }else{
       recipe.append(titleBlock(p?'Twoje danie':'Obserwator'));
       recipe.append(el('p','g-note',p?'Ukończyłeś(-aś) swoje zamówienia.':'Obserwujesz rozgrywkę.'));
@@ -414,19 +509,25 @@ const KuchnJAGameUI = (() => {
     snapshot=room;viewer=s;const g=room.game;
     const p=E.player(g,s.id);
     if(ad&&(ad.code!==room.code||ad.startedAt!==room.startedAt||ad.id!==s.id||!E.canReward(g,p,ad.key)))closeReward();
-    byId('gameScreen').hidden=false;byId('gameScreen').dataset.phase=g.phase;byId('gameNick').textContent=s.nick;byId('gameRoomCode').textContent=room.code;
+    byId('gameScreen').hidden=false;byId('gameScreen').dataset.phase=g.phase;byId('gameScreen').dataset.mode=E.isMaster(g)?'master':'classic';byId('gameNick').textContent=s.nick;byId('gameRoomCode').textContent=room.code;
     byId('gameBack').hidden=room.host!==s.id;byId('gameFeedback').hidden=true;closeModal();
     renderRoster(g,s.id);renderLog(g);
     const turn=byId('gameTurn');turn.replaceChildren();
-    if(g.phase==='choose')turn.append(el('strong','','Wybór pierwszego dania'),el('span','',g.players.filter(x=>x.active).length+'/'+g.players.length+' gotowych'));
+    if(g.phase==='basket')turn.append(el('strong','','Etap 1/3 · Tajemniczy koszyk'));
+    else if(g.phase==='choose')turn.append(el('strong','',E.isMaster(g)?'Etap '+g.stage+'/3 · '+E.stageName(g):'Wybór pierwszego dania'),el('span','',g.players.filter(x=>x.active).length+'/'+g.players.length+' gotowych'));
     else if(g.phase==='play'){
       const current=E.current(g);
-      turn.append(el('span','g-round','Runda '+g.round),el('strong','g-active-turn',current.id===s.id?'TWOJA TURA':'Gra: '+current.nick),el('span','g-action-count','Akcje: '+g.actions));
+      const round=el('span','g-round',E.isMaster(g)?'Etap '+g.stage+'/3 · Tura '+g.round+'/'+g.stageLimit:'Runda '+g.round);
+      if(E.isMaster(g))round.title=E.stageName(g);
+      turn.append(round,el('strong','g-active-turn',current.id===s.id?'TWOJA TURA':'Gra: '+current.nick),el('span','g-action-count','Akcje: '+g.actions));
       if(g.endAfterRound)turn.append(el('span','g-last-round','Ostatnia runda'));
-    }else turn.append(el('strong','','Rozgrywka zakończona'));
+    }else turn.append(el('strong','',g.phase==='stageResult'?'Etap '+g.stage+'/3 zakończony':'Rozgrywka zakończona'));
     const body=byId('gameBody');body.replaceChildren();
-    if(g.phase==='choose')renderChoose(g,p,body);
+    if(g.phase==='basket')renderMasterBasket(g,p,body);
+    else if(g.phase==='choose'){if(E.isMaster(g))renderMasterChoose(g,p,body);else renderChoose(g,p,body);}
     else if(g.phase==='play')renderGame(g,p,body);
+    else if(g.phase==='stageResult')renderMasterResults(g,p,body);
+    else if(E.isMaster(g))renderMasterResults(g,p,body,true);
     else renderFinished(g,body);
     schedule(g);
   }

@@ -1,11 +1,11 @@
-KUCHNJA – GRA KARCIANA | v1011 – DOPASOWANIE ROZGRYWKI DO TELEFONU I 6 GRACZY
+KUCHNJA – GRA KARCIANA | v1012 – MISTRZ KUCHNI: TAJEMNICZY KOSZYK I TURNIEJ
 
 AKTUALIZACJA GITHUB PAGES
-1. Rozpakuj ZIP do istniejącego repozytorium v1010, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
+1. Rozpakuj ZIP do istniejącego repozytorium v1011, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
 2. Zachowaj katalogi assets (w tym assets/dania) i icons oraz plik .nojekyll.
-3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1011. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
-4. To paczka różnicowa v1010 → v1011; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1010.
-5. Nie zmieniono modelu zapisanego stanu gry. Aby cofnąć aktualizację, przywróć pliki v1010 zmienione w tej paczce (np. przez historię Git).
+3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1012. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
+4. To paczka różnicowa v1011 → v1012; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1011.
+5. Dotychczasowe gry klasyczne zachowują model 4. Nowy turniej ma model 5, dlatego przed rozpoczęciem Mistrza Kuchni wszystkie uczestniczące karty/PWA powinny działać w v1012 lub nowszej. Aby cofnąć aktualizację, przywróć pliki v1011 zmienione w tej paczce (np. przez historię Git).
 
 TEST Z KOMPUTEREM
 1. Wpisz nick i utwórz pokój.
@@ -56,3 +56,17 @@ NOWOŚCI v1011
 - Targ w telefonie: 8 kompaktowych kart w jednym rzędzie. Spiżarnia: 8 kolumn w pionie, 8 lub 10 kolumn w poziomie, z liczbą rzędów dopasowaną do posiadanych typów składników (duplikaty nadal z licznikiem).
 - Bez przewijania górnego paska graczy. Zmniejszono nagłówki i kontrolki oraz przydzielono przestrzeń targowi i spiżarni zależnie od wymiarów ekranu. Na bardzo małych ekranach i przy dużej liczbie produktów karty będą silnie pomniejszone.
 - Układ komputerowy oraz mechanika rozgrywki pozostają bez zmian.
+
+
+NOWOŚCI v1012 — MISTRZ KUCHNI
+- W poczekalni gospodarz wybiera Grę klasyczną (bez zmian w zasadach) lub Mistrza Kuchni.
+- Mistrz Kuchni: 3–6 uczestników, bez eliminowania graczy, trzy etapy z nowym rozdaniem na każdym etapie i wspólną punktacją:
+  1. Tajemniczy koszyk — 5 tych samych zakrytych produktów dla każdego. Pierwsze otwarcie ujawnia je wszystkim. Trzy losowo dobrane potrawy mają po tyle samo (3 lub 4) pasujących składników; każdy wybiera sam, możliwe powtórzenia potraw.
+  2. Danie dnia — wszyscy dostają jeden wspólny przepis oraz identyczny zestaw pięciu produktów, w tym trzy pasujące do przepisu.
+  3. Wielki finał — wspólna lista trzech propozycji dania, pięć indywidualnie losowanych produktów na start.
+- Każdy etap: maksymalnie pięć pełnych tur na osobę, po dwie akcje w turze (Pomoc kucharza może dodać akcję). Ugotowanie dania kosztuje 0 akcji, gdy warunki są spełnione. Ugotowane danie kończy udział gracza w bieżącym etapie; omijamy jego kolejne tury. Etap kończy się, kiedy wszyscy ugotują lub upłynie pięć rund. Rozpoczynający zmienia się kolejno w etapach.
+- Punktacja: 1 pkt za każdy składnik aktualnego przepisu (maks. 8); ugotowanie +5; bonus za kolejność ukończenia +3/+2/+1 za pierwszą, drugą i trzecią potrawę. Maks. 16 pkt na etap, 48 w turnieju. Samo zebranie składników bez ugotowania nie daje premii +5 ani bonusu.
+- Wszystkie punkty są sumowane. Po etapie 1 i 2 każdy człowiek potwierdza gotowość do następnego etapu, komputery nie wymagają potwierdzania. Na końcu tabela 3 etapów, miejsca i Złoty Fartuch dla najlepszych (remis jest możliwy).
+- Targ, handel, dostawca, sabotaż i naprawy działają według dotychczasowych zasad. Talia targu w turnieju jest losowa, ale ma więcej egzemplarzy potrzebnych do oferowanych przepisów, zwłaszcza brakujących po wspólnym starcie. Zwiększona dostępność dotyczy tylko nowego trybu.
+- Każdy etap ma nowy zapas składników i kart specjalnych (w tym dwie sztuki Neutralizatora i nowe nagrody); magazyn oraz awarie z poprzedniego etapu nie przechodzą dalej. Limit dostawcy 2 za 1 odświeża się na nowy przepis. Jedyny limit przemieszania targu na gracza pozostaje wspólny dla całego turnieju.
+- Tryb wciąż lokalny, 3–6 osób (np. jeden człowiek i komputery), tak jak w v1011.

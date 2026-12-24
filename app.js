@@ -77,11 +77,13 @@ function normalizeRoom(room) {
     return {id:p.id,nick:p.nick,bot:false};
   });
   const count = room.seats.filter(Boolean).length;
-  room.started = !!room.started && count >= MIN_PLAYERS && room.seats.some(seat => seat && !seat.bot) && room.game?.version === 4;
+  room.mode = room.mode==='master'?'master':'classic';
+  room.started = !!room.started && count >= MIN_PLAYERS && room.seats.some(seat => seat && !seat.bot) && (room.game?.version===4 || (room.game?.version===5&&room.game.mode==='master'));
   if (room.started) {
     const ids = new Set(room.seats.filter(Boolean).map(seat=>seat.id));
     if (!Array.isArray(room.game.players) || room.game.players.length !== count || !room.game.players.every(p=>ids.has(p.id))) room.started=false;
   }
+  if (room.started)room.mode=room.game.mode==='master'?'master':'classic';
   if (!room.started) { delete room.game; delete room.startedAt; }
   return room;
 }
@@ -108,6 +110,12 @@ function showRoom(rawRoom) {
   $('roomCode').textContent = session.code;
   $('playerCount').textContent = String(count);
   $('roomTitle').textContent = room.started ? 'Gra rozpoczęta' : 'Poczekalnia';
+  $('modeClassic').setAttribute('aria-pressed',String(room.mode==='classic'));
+  $('modeMaster').setAttribute('aria-pressed',String(room.mode==='master'));
+  $('modeClassic').disabled=!isHost;
+  $('modeMaster').disabled=!isHost;
+  $('modeSummary').textContent=room.mode==='master'?'Tajemniczy koszyk · Danie dnia · Wielki finał':'Wygrywa pierwszy kucharz, który ugotuje dwa dania.';
+
 
   const list = $('seats');
   list.replaceChildren();
@@ -212,7 +220,7 @@ function createRoom() {
     let code;
     do { code = randomString(5); } while (Object.hasOwn(rooms, code));
     const id = playerId();
-    const room = {code,host:id,createdAt:Date.now(),players:[{id,nick}],seats:Array(MAX_PLAYERS).fill(null),started:false};
+    const room = {code,host:id,createdAt:Date.now(),players:[{id,nick}],seats:Array(MAX_PLAYERS).fill(null),mode:'classic',started:false};
     rooms[code] = room;
     writeRooms(rooms);
     persistSession({code,id,nick});
@@ -328,6 +336,13 @@ function removeComputer() {
     return 'Brak komputerów w grze.';
   });
 }
+function setGameMode(mode) {
+  roomChange(room=>{
+    if(room.host!==session.id||room.started)return 'Tylko gospodarz może wybrać tryb w poczekalni.';
+    if(!['classic','master'].includes(mode))return 'Nieprawidłowy tryb gry.';
+    room.mode=mode;
+  });
+}
 function startGame() {
   roomChange(room => {
     if (room.host !== session.id) return 'Tylko gospodarz może rozpocząć grę.';
@@ -335,7 +350,7 @@ function startGame() {
     const count = room.seats.filter(Boolean).length;
     if (count < MIN_PLAYERS || count > MAX_PLAYERS) return 'Rozgrywka wymaga 3–6 graczy.';
     if (!room.seats.some(seat => seat && !seat.bot)) return 'Do gry musi dołączyć co najmniej jeden gracz.';
-    room.game = KuchnJAGame.newGame(room.seats.filter(Boolean));
+    room.game = KuchnJAGame.newGame(room.seats.filter(Boolean),room.mode);
     room.started = true;
     room.startedAt = Date.now();
   });
@@ -389,6 +404,8 @@ $('joinGame').addEventListener('click', () => withRoomLock(() => joinGame()));
 $('leaveGame').addEventListener('click', () => withRoomLock(leaveGame));
 $('addBot').addEventListener('click', () => withRoomLock(addComputer));
 $('removeBot').addEventListener('click', () => withRoomLock(removeComputer));
+$('modeClassic').addEventListener('click',()=>withRoomLock(()=>setGameMode('classic')));
+$('modeMaster').addEventListener('click',()=>withRoomLock(()=>setGameMode('master')));
 $('startGame').addEventListener('click', () => withRoomLock(startGame));
 $('backToWaiting').addEventListener('click', () => withRoomLock(backToWaiting));
 $('copyCode').addEventListener('click',async () => {

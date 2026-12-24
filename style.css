@@ -1013,3 +1013,126 @@ button.ingredient-card:hover:not(:disabled){filter:brightness(1.09);transform:tr
   }
   .game-screen[data-phase="play"] .g-board .g-recipe-panel .finish{min-height:20px;font-size:9px}
 }
+
+/* v1012 — wybór niezależnego trybu Mistrz Kuchni. */
+.mode-picker{display:grid;gap:4px;width:min(100%,520px);margin:0 auto}
+.mode-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.mode-option{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;
+  padding:9px 5px;border:1px solid #aa956480;border-radius:10px;
+  background:linear-gradient(145deg,#173e35,#102b28);color:#e9dfc1;text-align:center;
+}
+.mode-option strong{font-family:Georgia,serif;font-size:clamp(15px,2vw,21px);line-height:1.04}
+.mode-option small{font-size:clamp(10px,1vw,12px);line-height:1.1}
+.mode-option[aria-pressed="true"]{
+  border-color:#ffdd91;background:linear-gradient(145deg,#f6d990,#b98233);color:#253d2f;
+  box-shadow:0 3px 12px #f4d18935;
+}
+.mode-option:disabled{cursor:default}
+.mode-summary{color:#e7d4a9;text-align:center;font-size:11px;line-height:1.2;margin:0}
+.g-master-heading{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.g-master-stage{font-weight:800;font-size:clamp(11px,1.2vw,15px);color:#eabf70;text-transform:uppercase;letter-spacing:.045em}
+.g-master-heading h2{color:#ffe09b;font:900 clamp(22px,3vw,38px)/1.07 Georgia,serif;margin:0}
+.g-master-basket{
+  display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;
+  width:min(750px,100%);margin:6px auto;border:1px solid #c6a76c90;border-radius:14px;
+  background:linear-gradient(150deg,#254b3b,#102721);
+  text-align:center;
+}
+.g-basket-backs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:min(100%,550px)}
+.g-basket-back{
+  aspect-ratio:2/3;width:100%;border:2px solid #dab66e;border-radius:8px;
+  box-shadow:0 4px 11px #0007,inset 0 0 0 4px #c5a45a30;
+  background:#183b32 url("./icons/icon-192.png") center/contain no-repeat;
+}
+.g-master-reveal,.g-master-next{width:min(360px,100%);min-height:44px}
+.g-master-choice{gap:7px;text-align:center}
+.g-master-choice>.g-note{margin:0}
+.g-master-start-hand{width:min(100%,560px);padding:6px}
+.g-master-start-hand .g-hand{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.g-master-start-hand .ingredient-card{width:100%;max-width:90px}
+.g-master-start-hand .ingredient-art{width:100%;max-height:58px}
+.g-master-start-hand .ingredient-name{font-size:10px;min-height:16px;padding:1px}
+.g-master-dishes{gap:9px;justify-content:center;align-items:stretch}
+.g-master-dishes .g-dish-choice{width:min(29vw,220px,32dvh);max-width:32%;gap:3px}
+.g-master-dishes .g-dish-choice button{min-height:30px;font-size:12px;padding:4px 2px}
+.g-master-results{
+  width:min(100%,700px);padding:12px;display:flex;flex-direction:column;gap:7px;
+  align-items:center;margin:4px auto;
+}
+.g-master-results .g-winner{margin:0}
+.g-master-results .g-note{text-align:center}
+.g-master-apron{display:block;width:min(90px,18vw);max-height:17dvh;object-fit:contain;filter:drop-shadow(0 0 12px #e6a744) saturate(1.3)}
+.g-master-score-table{display:grid;gap:3px;width:100%;min-width:0}
+.g-master-score-row{
+  width:100%;display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,.8fr)) minmax(0,.8fr) minmax(0,1fr);
+  gap:4px;align-items:center;color:#faeacb;background:#ffffff09;border:1px solid #cbb27b30;
+  padding:7px 5px;border-radius:6px;font-size:clamp(10px,1.2vw,14px);
+}
+.g-master-score-table[data-final="true"] .g-master-score-row{
+  grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,.8fr)) minmax(0,1fr);
+}
+.g-master-score-head{color:#e7c68b;font-size:clamp(9px,1vw,12px);font-weight:bold;background:#112b25}
+.g-master-score-row>*{min-width:0;overflow-wrap:anywhere}
+.g-master-rank{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-master-total{color:#ffdc87;white-space:nowrap}
+.g-master-leader{border-color:#e4c16c80;background:#d2ae4b14}
+.g-master-done{text-align:center;color:#a6eaa6}
+.game-screen[data-mode="master"]:not([data-phase="play"]) .game-roster{
+  display:grid;grid-template-columns:repeat(var(--player-count,3),minmax(0,1fr));overflow:visible;
+}
+@media (orientation:portrait) and (max-width:700px){
+  .mode-picker{max-width:360px;gap:2px}
+  .mode-buttons{gap:4px}
+  .mode-option{padding:5px 3px;gap:2px}
+  .mode-option strong{font-size:14px}
+  .mode-option small,.mode-summary{font-size:10px}
+  .waiting-content{gap:8px}
+  .waiting-bottom{gap:5px}
+  .game-screen[data-mode="master"]:not([data-phase="play"]) .game-roster{
+    grid-template-columns:repeat(var(--roster-cols-phone,3),minmax(0,1fr));padding:0 4px;gap:3px
+  }
+  .game-screen[data-mode="master"]:not([data-phase="play"]) .g-player{padding:3px}
+  .game-screen[data-mode="master"]:not([data-phase="play"]) .g-player-progress{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;max-width:100px}
+  .game-screen[data-mode="master"]:not([data-phase="play"]) .g-player-progress-card{max-height:22px}
+  .game-screen[data-mode="master"]:not([data-phase="play"]) .g-player-small{display:none}
+  .g-master-basket{padding:8px;gap:7px}
+  .g-basket-backs{gap:3px}
+  .g-basket-back{border-radius:5px;border-width:1px}
+  .g-master-heading h2{font-size:23px}
+  .g-master-dishes .g-dish-choice{width:31%;max-width:32%}
+  .g-master-dishes .g-dish-choice button{font-size:10px;min-height:28px}
+  .g-master-start-hand .ingredient-art{max-height:39px}
+  .g-master-start-hand .ingredient-name{font-size:8px}
+  .g-master-results{padding:6px;gap:5px}
+  .g-master-score-row{padding:6px 3px;font-size:10px;gap:2px}
+  .g-master-score-head{font-size:8px}
+}
+@media (orientation:landscape) and (max-height:580px){
+  .mode-picker{max-width:420px;gap:2px}
+  .mode-option{padding:4px 3px;gap:1px}
+  .mode-option strong{font-size:13px}
+  .mode-option small,.mode-summary{font-size:9px}
+  .waiting-content{gap:5px;padding-block:5px}
+  .waiting-screen .seat{max-height:33dvh;width:min(100%,24.75dvh)}
+  .waiting-bottom{gap:4px}
+  .game-screen[data-mode="master"]:not([data-phase="play"]) .game-roster{gap:3px;padding:0 4px}
+  .game-screen[data-mode="master"]:not([data-phase="play"]) .g-player{padding:3px}
+  .game-screen[data-mode="master"]:not([data-phase="play"]) .g-player-progress{grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;max-width:100px}
+  .game-screen[data-mode="master"]:not([data-phase="play"]) .g-player-progress-card{max-height:18px}
+  .g-master-basket{padding:5px;gap:5px}
+  .g-basket-backs{width:min(100%,340px,100dvh);gap:4px}
+  .g-master-reveal,.g-master-next{min-height:30px}
+  .g-master-heading h2{font-size:20px}
+  .g-master-start-hand .ingredient-art{max-height:27px}
+  .g-master-start-hand .ingredient-name{font-size:8px;min-height:11px}
+  .g-master-dishes .g-dish-choice{width:min(31vw,150px,25dvh)}
+  .g-master-dishes .g-dish-choice button{min-height:24px;font-size:10px}
+  .g-master-results{gap:4px;padding:6px}
+  .g-master-score-row{padding:3px;font-size:10px}
+}
+
+/* Kolory pierwszych trzech miejsc przy zachowaniu prawdziwych lokat przy remisie. */
+.g-master-score-table[data-final="true"] .g-master-score-row[data-rank="1"]{border-color:#e4c16c;background:#d2ae4b22}
+.g-master-score-table[data-final="true"] .g-master-score-row[data-rank="2"]{border-color:#bac8c6;background:#bac8c612}
+.g-master-score-table[data-final="true"] .g-master-score-row[data-rank="3"]{border-color:#b98255;background:#b9825518}
