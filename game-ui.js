@@ -119,6 +119,8 @@ const KuchnJAGameUI = (() => {
   }
   function renderRoster(g,id){
     const roster=byId('gameRoster');roster.replaceChildren();roster.style.setProperty('--player-count',g.players.length);roster.style.setProperty('--roster-cols-mobile',Math.min(3,g.players.length));
+    roster.style.setProperty('--roster-cols-phone',g.players.length===4?2:Math.min(3,g.players.length));
+    roster.dataset.playerCount=String(g.players.length);
     g.players.forEach(p=>{
       const n=el('div','g-player'+(p.id===id?' self':'')+(g.phase==='play'&&E.current(g).id===p.id?' active':''));
       const label=el('div','g-player-line');label.append(el('strong','g-player-name',p.nick),el('span','g-player-score',p.points+'/2'));
@@ -306,6 +308,14 @@ const KuchnJAGameUI = (() => {
     const myTurn=p?.id===active.id;
     const canAct=myTurn&&g.actions>0&&!E.ready(p);
     const board=el('div','g-board');
+    // Poziome i pionowe układy telefonu mają niezależną liczbę wierszy.
+    // Uwzględniamy typy, nie egzemplarze: duplikaty nadal mają licznik sztuk.
+    const handTypes=p?new Set(p.hand).size:0;
+    const landscapeCols=handTypes>16?10:8;
+    board.style.setProperty('--phone-hand-rows',Math.max(1,Math.ceil(handTypes/8)));
+    board.style.setProperty('--phone-hand-cols-landscape',landscapeCols);
+    board.style.setProperty('--phone-hand-rows-landscape',Math.max(1,Math.ceil(handTypes/landscapeCols)));
+    board.dataset.handTypes=String(handTypes);
     const recipe=el('section','g-recipe-panel');
     if(p?.active){
       recipe.append(titleBlock('Twoje danie',p.collected.length+'/8'+(p.oversalted?' + sól':'')));

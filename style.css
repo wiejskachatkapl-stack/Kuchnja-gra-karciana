@@ -814,3 +814,202 @@ button.ingredient-card:hover:not(:disabled){filter:brightness(1.09);transform:tr
   }
   .g-board .g-special-row[data-density="dense"]{--special-gap:3px}
 }
+
+/* v1011 — ekran telefonu: pierwszeństwo ma widoczny postęp wszystkich graczy.
+   Układ 4 × 2 rewersów zamiast ośmiu miniatur obok siebie. */
+@media (orientation:portrait) and (max-width:700px),
+       (orientation:landscape) and (max-height:580px){
+  .game-screen[data-phase="play"]{
+    gap:3px;overflow:hidden;
+  }
+  .game-screen[data-phase="play"] .game-roster{
+    flex:0 0 auto;min-width:0;gap:3px;padding-inline:4px;
+    align-items:stretch;overflow:visible;
+  }
+  .game-screen[data-phase="play"] .g-player{
+    padding:3px;border-radius:6px;min-width:0;
+  }
+  .game-screen[data-phase="play"] .g-player-line{gap:3px}
+  .game-screen[data-phase="play"] .g-player-name{
+    font-size:clamp(10px,2.7vw,12px);line-height:1.04;
+  }
+  .game-screen[data-phase="play"] .g-player-score{
+    font-size:10px;line-height:1.05;
+  }
+  .game-screen[data-phase="play"] .g-player-dish{
+    font-size:9px;line-height:1.05;margin:2px 0 3px;
+  }
+  .game-screen[data-phase="play"] .g-player-small{display:none}
+  .game-screen[data-phase="play"] .g-player-progress{
+    width:100%;max-width:128px;margin:auto;
+    grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,auto);
+    gap:2px;align-items:center;justify-items:center;
+  }
+  .game-screen[data-phase="play"] .g-player-progress-card{
+    width:100%;max-width:31px;height:auto;aspect-ratio:2/3;
+    max-height:clamp(26px,5.6dvh,34px);border-radius:3px;
+    background-size:contain;
+  }
+  .game-screen[data-phase="play"] .g-player-flags{
+    margin-top:2px;gap:1px;justify-content:center;
+  }
+  .game-screen[data-phase="play"] .g-flag{
+    padding:1px 2px;font-size:7px;line-height:1;
+  }
+  .game-screen[data-phase="play"] .game-turnbar{
+    flex-wrap:nowrap;gap:5px;padding:2px 5px;font-size:10px;min-width:0;
+  }
+  .game-screen[data-phase="play"] .g-active-turn{
+    font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .game-screen[data-phase="play"] .g-action-count{
+    padding:2px 5px;flex-shrink:0;
+  }
+  .game-screen[data-phase="play"] .g-round,
+  .game-screen[data-phase="play"] .g-last-round{white-space:nowrap;font-size:9px}
+  .game-screen[data-phase="play"] .game-body{
+    min-height:0;padding-inline:4px;
+  }
+  .game-screen[data-phase="play"] .g-board{
+    --phone-market-height:clamp(78px,11.8dvh,98px);
+    --phone-pantry-row-height:clamp(26px,5.4dvh,43px);
+    --phone-pantry-height:calc(22px + var(--phone-hand-rows,1) * (var(--phone-pantry-row-height) + 2px));
+    gap:3px;
+  }
+  .game-screen[data-phase="play"] .g-board .g-market-panel,
+  .game-screen[data-phase="play"] .g-board .g-pantry-panel{
+    padding:3px;border-radius:6px;min-width:0;min-height:0;
+  }
+  .game-screen[data-phase="play"] .g-board .game-section-header{
+    gap:3px;margin-bottom:2px;min-height:0;
+  }
+  .game-screen[data-phase="play"] .g-board .game-section-header h2{
+    font-size:11px;line-height:1.1;
+  }
+  .game-screen[data-phase="play"] .g-board .game-section-sub{
+    font-size:8px;
+  }
+  /* Osiem produktów na targu w jednym rzędzie. */
+  .game-screen[data-phase="play"] .g-board .g-market-grid{
+    display:grid;grid-template-columns:repeat(8,minmax(0,1fr));
+    grid-template-rows:minmax(0,1fr);gap:2px;
+    max-height:47px;min-height:0;align-content:start;
+  }
+  .game-screen[data-phase="play"] .g-board .g-hand{
+    min-height:0;overflow:visible;gap:2px;
+    align-content:start;justify-items:stretch;
+  }
+  /* Karty skalują obraz w wolnej przestrzeni nad czytelną nazwą. */
+  .game-screen[data-phase="play"] .g-board :is(.g-market-grid,.g-hand) .ingredient-card{
+    position:relative;display:grid;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) auto;gap:1px;
+    width:100%;height:100%;min-height:0;min-width:0;
+    padding:1px;align-self:start;align-items:stretch;overflow:hidden;
+    border-radius:4px;container-type:size;
+  }
+  .game-screen[data-phase="play"] .g-board .g-market-grid .ingredient-card{
+    max-height:47px;
+  }
+  .game-screen[data-phase="play"] .g-board .g-hand .ingredient-card{
+    max-height:var(--phone-pantry-row-height);
+  }
+  .game-screen[data-phase="play"] .g-board :is(.g-market-grid,.g-hand) .ingredient-card.needed{
+    padding:1px;
+  }
+  .game-screen[data-phase="play"] .g-board :is(.g-market-grid,.g-hand) .ingredient-card .ingredient-art{
+    width:100%;height:100%;max-width:100%;min-width:0;min-height:0;
+    aspect-ratio:auto;margin:0;align-self:stretch;border-radius:3px;
+  }
+  .game-screen[data-phase="play"] .g-board :is(.g-market-grid,.g-hand) .ingredient-card .ingredient-illustration{
+    width:100%;height:100%;object-fit:contain;display:block;
+  }
+  .game-screen[data-phase="play"] .g-board :is(.g-market-grid,.g-hand) .ingredient-card .ingredient-name{
+    min-width:0;min-height:0;max-height:3.15em;
+    font-size:clamp(6px,min(20cqw,20cqh),9px);
+    line-height:1.05;padding:0 1px;display:block;align-self:end;
+    overflow-wrap:anywhere;overflow:hidden;text-align:center;
+  }
+  .game-screen[data-phase="play"] .g-board .ingredient-count{
+    font-size:8px;min-width:0;padding:1px 2px;right:0;top:0;border-radius:3px;
+  }
+  .game-screen[data-phase="play"] .g-board .g-shuffle{
+    font-size:8px;line-height:1;min-height:17px;padding:2px 4px;gap:2px;
+  }
+  .game-screen[data-phase="play"] .g-board .g-shuffle-art{
+    width:13px;height:13px;border-radius:3px;
+  }
+  .game-screen[data-phase="play"] .g-board .g-actions{
+    gap:2px;margin-top:3px;
+  }
+  .game-screen[data-phase="play"] .g-board .g-actions .g-btn{
+    font-size:8px;min-height:23px;line-height:1.02;padding:2px;
+  }
+  .game-screen[data-phase="play"] .g-board .g-pantry-panel .g-empty{
+    font-size:9px;line-height:1.1;margin:2px 0;
+  }
+}
+@media (orientation:portrait) and (max-width:700px){
+  /* 3 i 5–6 graczy: po 3 osoby w wierszu. 4 graczy: dwa równe wiersze po 2. */
+  .game-screen[data-phase="play"] .game-roster{
+    grid-template-columns:repeat(var(--roster-cols-phone,3),minmax(0,1fr));
+  }
+  .game-screen[data-phase="play"] .game-top{min-height:29px;gap:3px;padding:2px 4px;flex-wrap:nowrap}
+  .game-screen[data-phase="play"] .game-identity{flex:1;gap:3px}
+  .game-screen[data-phase="play"] .game-identity strong{font-size:16px}
+  .game-screen[data-phase="play"] .game-top-actions{gap:2px;flex-shrink:0}
+  .game-screen[data-phase="play"] .game-top-actions .room-exit{min-height:26px;font-size:9px;padding:3px 4px}
+  .game-screen[data-phase="play"] .game-top-actions .room-fullscreen{min-height:26px;padding:2px 4px;font-size:16px}
+  .game-screen[data-phase="play"] .game-roomcode{font-size:9px}
+  /* Mały targ oraz automatycznie rezerwowana wysokość spiżarni (maks. 5 rzędów). */
+  .game-screen[data-phase="play"] .g-board,
+  .game-screen[data-phase="play"] .g-board:has(.g-hand[data-density="dense"]){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:minmax(0,1fr) minmax(0,min(var(--phone-market-height),32%)) minmax(0,min(var(--phone-pantry-height),42%));
+    grid-template-areas:"recipe special" "market market" "pantry pantry";
+  }
+  .game-screen[data-phase="play"] .g-board .g-hand{
+    grid-template-columns:repeat(8,minmax(0,1fr));
+    grid-template-rows:repeat(var(--phone-hand-rows,1),minmax(0,1fr));
+    max-height:calc(var(--phone-hand-rows,1) * (var(--phone-pantry-row-height) + 2px) - 2px);
+  }
+  .game-screen[data-phase="play"] .game-history{
+    padding-inline:4px;gap:2px;
+  }
+  .game-screen[data-phase="play"] .g-log-entry{font-size:8px;padding:1px 3px}
+  .game-screen[data-phase="play"] .g-trade-table{
+    grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-bottom:2px;
+  }
+  .game-screen[data-phase="play"] .g-trade-card{gap:2px;padding:2px}
+  .game-screen[data-phase="play"] .g-trade-card .g-btn{font-size:7px;padding:2px;min-height:18px}
+  .game-screen[data-phase="play"] .g-trade-pair{font-size:8px}
+}
+@media (orientation:portrait) and (max-width:420px){
+  /* Własny nick pozostaje w dużym panelu gracza, nie zajmuje miejsca w nagłówku. */
+  .game-screen[data-phase="play"] .game-identity span{display:none}
+}
+@media (orientation:landscape) and (max-height:580px){
+  .game-screen[data-phase="play"] .game-roster{
+    grid-template-columns:repeat(var(--player-count,3),minmax(0,1fr));
+  }
+  .game-screen[data-phase="play"] .g-player-progress-card{
+    max-height:clamp(24px,8.2dvh,34px);
+  }
+  /* W poziomie z trzema graczami mieści się osiem dużych kart w jednym rzędzie. */
+  .game-screen[data-phase="play"] .game-roster[data-player-count="3"] .g-player-progress{
+    grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:auto;max-width:244px;
+  }
+  .game-screen[data-phase="play"] .g-board,
+  .game-screen[data-phase="play"] .g-board:has(.g-hand[data-density="dense"]){
+    --phone-market-height:clamp(75px,24dvh,96px);
+    --phone-pantry-row-height:clamp(25px,9dvh,43px);
+    grid-template-columns:minmax(0,19%) minmax(0,1fr) minmax(0,19%);
+    grid-template-rows:minmax(0,min(var(--phone-market-height),49%)) minmax(0,1fr);
+    grid-template-areas:"recipe market special" "recipe pantry special";
+  }
+  .game-screen[data-phase="play"] .g-board .g-hand{
+    grid-template-columns:repeat(var(--phone-hand-cols-landscape,8),minmax(0,1fr));
+    grid-template-rows:repeat(var(--phone-hand-rows-landscape,1),minmax(0,1fr));
+    max-height:calc(var(--phone-hand-rows-landscape,1) * (var(--phone-pantry-row-height) + 2px) - 2px);
+  }
+  .game-screen[data-phase="play"] .g-board .g-recipe-panel .finish{min-height:20px;font-size:9px}
+}

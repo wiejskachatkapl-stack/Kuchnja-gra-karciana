@@ -1,11 +1,11 @@
-KUCHNJA – GRA KARCIANA | v1010 – ZIELONE REWERSY ZDOBYTYCH SKŁADNIKÓW
+KUCHNJA – GRA KARCIANA | v1011 – DOPASOWANIE ROZGRYWKI DO TELEFONU I 6 GRACZY
 
 AKTUALIZACJA GITHUB PAGES
-1. Rozpakuj ZIP do istniejącego repozytorium v1009, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
+1. Rozpakuj ZIP do istniejącego repozytorium v1010, zachowując ścieżki plików. Podmień tylko dołączone pliki i dodaj nowe. Nie usuwaj pozostałych zasobów.
 2. Zachowaj katalogi assets (w tym assets/dania) i icons oraz plik .nojekyll.
-3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1010. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
-4. To paczka różnicowa v1009 → v1010; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1009.
-5. Nie zmieniono modelu zapisanego stanu gry. Aby cofnąć aktualizację, przywróć pliki v1009 zmienione w tej paczce (np. przez historię Git).
+3. Po opublikowaniu GitHub Pages odśwież stronę. Na ekranie startowym i w grze powinna być wersja v1011. W razie potrzeby zamknij wszystkie karty/aplikację PWA i uruchom ponownie.
+4. To paczka różnicowa v1010 → v1011; nie zawiera całej gry. Do działania wymagane są pozostałe pliki z v1010.
+5. Nie zmieniono modelu zapisanego stanu gry. Aby cofnąć aktualizację, przywróć pliki v1010 zmienione w tej paczce (np. przez historię Git).
 
 TEST Z KOMPUTEREM
 1. Wpisz nick i utwórz pokój.
@@ -49,3 +49,10 @@ NOWOŚCI v1009–v1010
 - Komputery również wybierają kartę, preferując potrzebny im składnik.
 - Wszystkie widoczne karty specjalne mają równe wymiary i jednakowe odstępy. Nazwy dopasowują się do szerokości i wysokości, opis jest wyświetlany tylko jeśli się mieści. Pełny opis dostępny po kliknięciu dostępnej karty przed jej potwierdzeniem.
 - W pionie pasek graczy jest ułożony w maksymalnie trzech kolumnach, żeby rewersy były widoczne.
+
+NOWOŚCI v1011
+- Telefon pionowo: 3–6 graczy w maksymalnie 2 rzędach, każdy z 8 wyraźniejszymi rewersami w układzie 4 × 2 (przy 4 graczach: po 2 graczy w rzędzie).
+- Telefon poziomo: wszyscy gracze w jednym rzędzie; 4–6 osób ma rewersy w układzie 4 × 2, a 3 osoby — w jednym rzędzie po 8 kart.
+- Targ w telefonie: 8 kompaktowych kart w jednym rzędzie. Spiżarnia: 8 kolumn w pionie, 8 lub 10 kolumn w poziomie, z liczbą rzędów dopasowaną do posiadanych typów składników (duplikaty nadal z licznikiem).
+- Bez przewijania górnego paska graczy. Zmniejszono nagłówki i kontrolki oraz przydzielono przestrzeń targowi i spiżarni zależnie od wymiarów ekranu. Na bardzo małych ekranach i przy dużej liczbie produktów karty będą silnie pomniejszone.
+- Układ komputerowy oraz mechanika rozgrywki pozostają bez zmian.
